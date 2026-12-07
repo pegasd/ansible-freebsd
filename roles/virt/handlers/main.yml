@@ -2,6 +2,6 @@
 - name: Load VMM module
   ansible.builtin.command:
     cmd: kldload vmm
-  register: kldload
-  changed_when: kldload.rc != 0
+  register: virt_kldload
+  changed_when: virt_kldload.rc != 0
 ...

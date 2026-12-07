@@ -1,0 +1,13 @@
+---
+openclaw_version: ''
+openclaw_runtime_packages:
+  - node26
+  - npm-node26
+openclaw_enabled: false
+openclaw_user: openclaw
+openclaw_group: openclaw
+openclaw_root: /var/db/openclaw
+openclaw_home: '{{ openclaw_root }}/home'
+openclaw_state_dir: '{{ openclaw_root }}/state'
+openclaw_workspace_dir: '{{ openclaw_root }}/workspace'
+...

@@ -1,0 +1,40 @@
+#!/bin/sh
+{{ ansible_managed | comment }}
+
+# PROVIDE: openclaw
+# REQUIRE: LOGIN NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="openclaw"
+rcvar="openclaw_enable"
+load_rc_config "$name"
+
+: ${openclaw_enable:="NO"}
+
+openclaw_run_user={{ openclaw_user | quote }}
+openclaw_run_group={{ openclaw_group | quote }}
+openclaw_home={{ openclaw_home | quote }}
+openclaw_state_dir={{ openclaw_state_dir | quote }}
+openclaw_workspace_dir={{ openclaw_workspace_dir | quote }}
+openclaw_log="/var/log/openclaw.log"
+
+pidfile="/var/run/openclaw/openclaw.pid"
+command="/usr/sbin/daemon"
+required_files="/usr/local/bin/openclaw ${openclaw_state_dir}/openclaw.json"
+start_precmd="openclaw_precmd"
+command_args="-f -P \"${pidfile}\" -u \"${openclaw_run_user}\" -o \"${openclaw_log}\" \
+    /usr/bin/env PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin HOME=\"${openclaw_home}\" \
+    OPENCLAW_HOME=\"${openclaw_home}\" OPENCLAW_STATE_DIR=\"${openclaw_state_dir}\" \
+    OPENCLAW_WORKSPACE_DIR=\"${openclaw_workspace_dir}\" /usr/local/bin/openclaw gateway run"
+
+openclaw_precmd()
+{
+    /usr/bin/install -d -o root -g wheel -m 0755 /var/run/openclaw || return 1
+    /usr/bin/touch "${openclaw_log}" &&
+        /usr/sbin/chown "${openclaw_run_user}:${openclaw_run_group}" "${openclaw_log}" &&
+        /bin/chmod 0640 "${openclaw_log}"
+}
+
+run_rc_command "$1"
