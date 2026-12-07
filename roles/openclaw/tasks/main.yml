@@ -1,0 +1,85 @@
+---
+- name: Require a pinned OpenClaw version
+  ansible.builtin.assert:
+    that: openclaw_version | length > 0
+
+- name: Install OpenClaw runtime packages
+  community.general.pkgng:
+    name: '{{ openclaw_runtime_packages }}'
+    state: present
+
+- name: Install pinned OpenClaw gateway
+  community.general.npm:
+    name: openclaw
+    version: '{{ openclaw_version }}'
+    global: true
+    executable: /usr/local/bin/npm
+    state: present
+  environment:
+    PATH: /usr/local/bin:/usr/bin:/bin
+
+- name: Create OpenClaw group
+  ansible.builtin.group:
+    name: '{{ openclaw_group }}'
+    gid: '{{ openclaw_gid | default(omit) }}'
+    system: true
+
+- name: Create OpenClaw service account
+  ansible.builtin.user:
+    name: '{{ openclaw_user }}'
+    uid: '{{ openclaw_uid | default(omit) }}'
+    group: '{{ openclaw_group }}'
+    home: '{{ openclaw_home }}'
+    create_home: false
+    shell: /usr/sbin/nologin
+    system: true
+
+- name: Create OpenClaw directories
+  ansible.builtin.file:
+    path: '{{ item.path }}'
+    state: directory
+    owner: '{{ openclaw_user }}'
+    group: '{{ openclaw_group }}'
+    mode: '{{ item.mode }}'
+  loop:
+    - { path: '{{ openclaw_root }}', mode: '0755' }
+    - { path: '{{ openclaw_home }}', mode: '0755' }
+    - { path: '{{ openclaw_state_dir }}', mode: '0700' }
+    - { path: '{{ openclaw_workspace_dir }}', mode: '0700' }
+
+- name: Install OpenClaw rc script
+  ansible.builtin.template:
+    src: openclaw.rc.j2
+    dest: /usr/local/etc/rc.d/openclaw
+    owner: root
+    group: wheel
+    mode: '0755'
+    validate: /bin/sh -n %s
+
+- name: Check that the OpenClaw gateway is configured
+  ansible.builtin.stat:
+    path: '{{ openclaw_state_dir }}/openclaw.json'
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  register: openclaw_config
+  when: openclaw_enabled | bool
+
+- name: Require an existing gateway configuration before enabling OpenClaw
+  ansible.builtin.assert:
+    that: openclaw_config.stat.isreg | default(false)
+    fail_msg: Provision openclaw.json separately before enabling the OpenClaw gateway.
+  when: openclaw_enabled | bool
+
+- name: Set OpenClaw boot policy
+  community.general.sysrc:
+    name: openclaw_enable
+    value: "{{ 'YES' if openclaw_enabled | bool else 'NO' }}"
+    state: present
+
+- name: Start the configured OpenClaw gateway
+  ansible.builtin.service:
+    name: openclaw
+    state: started
+  when: openclaw_enabled | bool and not ansible_check_mode
+...
