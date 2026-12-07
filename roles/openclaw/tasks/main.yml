@@ -42,10 +42,14 @@
     group: '{{ openclaw_group }}'
     mode: '{{ item.mode }}'
   loop:
-    - { path: '{{ openclaw_root }}', mode: '0755' }
-    - { path: '{{ openclaw_home }}', mode: '0755' }
-    - { path: '{{ openclaw_state_dir }}', mode: '0700' }
-    - { path: '{{ openclaw_workspace_dir }}', mode: '0700' }
+    - path: '{{ openclaw_root }}'
+      mode: '0755'
+    - path: '{{ openclaw_home }}'
+      mode: '0755'
+    - path: '{{ openclaw_state_dir }}'
+      mode: '0700'
+    - path: '{{ openclaw_workspace_dir }}'
+      mode: '0700'
 
 - name: Install OpenClaw rc script
   ansible.builtin.template:
