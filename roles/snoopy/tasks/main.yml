@@ -9,7 +9,8 @@
 
 - name: Monitor services
   ansible.builtin.cron:
-    job: 'Watch over {{ name }}'
+    name: 'Snoopy watchdog for {{ snoopy_service }}'
+    job: 'snoopy {{ snoopy_service | quote }}'
     minute: '*'
     hour: '*'
     weekday: '*'
@@ -18,5 +19,5 @@
     user: root
   loop: '{{ snoopy_services }}'
   loop_control:
-    loop_var: name
+    loop_var: snoopy_service
 ...
