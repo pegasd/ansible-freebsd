@@ -1,4 +1,10 @@
 ---
+- name: Require WireGuard client addressing
+  ansible.builtin.assert:
+    that:
+      - wg_client_network is string and wg_client_network | length > 0
+      - wg_client_interface_address is string and wg_client_interface_address | length > 0
+
 - name: WireGuard package
   community.general.pkgng:
     name:

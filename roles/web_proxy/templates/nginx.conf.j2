@@ -1,5 +1,5 @@
 {{ ansible_managed | comment }}
-worker_processes 3;
+worker_processes {{ web_proxy_worker_processes }};
 error_log  /var/log/nginx/error.log;
 
 events {

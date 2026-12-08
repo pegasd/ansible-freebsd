@@ -1,5 +1,7 @@
 ---
-web_proxy_certbot_email: my@example.com
+web_proxy_certbot_email:
+web_proxy_worker_processes: auto
+web_proxy_client_max_body_size: 1m
 
 web_proxy_certbot_cloudflare_token:
 

@@ -3,7 +3,7 @@
 include options-ssl-nginx.conf;
 ssl_dhparam dhparam.pem;
 
-client_max_body_size 128M;
+client_max_body_size {{ web_proxy_client_max_body_size }};
 
 proxy_set_header Host $host;
 proxy_set_header X-Real-IP $remote_addr;
