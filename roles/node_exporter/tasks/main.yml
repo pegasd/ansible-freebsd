@@ -10,4 +10,12 @@
     value: 'YES'
     state: present
   notify: Restart node_exporter
+
+- name: Configure the devstat collector
+  community.general.sysrc:
+    name: node_exporter_args
+    value: --collector.devstat
+    state: "{{ 'value_present' if node_exporter_devstat_enabled else 'value_absent' }}"
+  when: node_exporter_devstat_enabled is defined
+  notify: Restart node_exporter
 ...
