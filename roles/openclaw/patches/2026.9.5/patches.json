@@ -1,0 +1,51 @@
+{
+  "version": "2026.9.5",
+  "tarball": "https://registry.npmjs.org/openclaw/-/openclaw-2026.9.5.tgz",
+  "integrity": "sha512-TCO/ImVLh5HkF4tdfo7iriIa7kT6iYkIr/jR5ZOkePGFGhUx5Oe7DE716Y1DzzG2teRAVDdCjgJDu1A24Yta7w==",
+  "patches": {
+    "codex-discovery-version": [
+      {
+        "file": "dist/extensions/openai/.setup/openai-provider-CQhGMpsF.mjs",
+        "before_sha256": "d6e69573b836868480df733f14f6f99be8f947b354ca816d03258547947c9be6",
+        "after_sha256": "9d6882d2974ed3794d679f622e6ca2a32e8c55addab823d9ebf19eb3ec781c43",
+        "old": "const OPENAI_CODEX_MODELS_ENDPOINT = `${OPENAI_CODEX_RESPONSES_BASE_URL}/models?client_version=0.154.0`;",
+        "new": "const OPENAI_CODEX_MODELS_ENDPOINT = `${OPENAI_CODEX_RESPONSES_BASE_URL}/models?client_version=0.156.0`;"
+      },
+      {
+        "file": "dist/openai-provider-DF4IeMgW.mjs",
+        "before_sha256": "d3c99425a2800fa296a7229e4c05be941e20c12d7fd7960325125871f09e5e1f",
+        "after_sha256": "2db4b456fc5c72c13117c2433d7f7668040ede1d751f7d3bb3ef378f71ca988c",
+        "old": "const OPENAI_CODEX_MODELS_ENDPOINT = `${OPENAI_CODEX_RESPONSES_BASE_URL}/models?client_version=0.154.0`;",
+        "new": "const OPENAI_CODEX_MODELS_ENDPOINT = `${OPENAI_CODEX_RESPONSES_BASE_URL}/models?client_version=0.156.0`;"
+      }
+    ],
+    "codex-model-fallback": [
+      {
+        "file": "dist/openai-chatgpt-provider-CMz1fOo_.mjs",
+        "before_sha256": "cefe47b44897dfdf7bae6c2f5ed461ef3def5e22403f7c6bb26bfe2aec7c9b55",
+        "after_sha256": "68cb017f1498cd414f4808bcd7d6dd7ca9425ad168c3b94323068ba522982f31",
+        "old": "} else if (ctx.agentRuntimeId === \"codex\" && ctx.authProfileId === void 0 && ctx.authProfileMode === void 0 && ctx.providerConfig?.auth === void 0) {",
+        "new": "} else if ((lower === \"gpt-6-sol\" || lower === \"gpt-6-luna\" || lower === \"gpt-6.1-sol\") || (ctx.agentRuntimeId === \"codex\" && ctx.authProfileId === void 0 && ctx.authProfileMode === void 0 && ctx.providerConfig?.auth === void 0)) {"
+      }
+    ],
+    "freebsd-negative-device-id": [
+      {
+        "file": "dist/worker/worker.mjs",
+        "before_sha256": "959463787af111b4a550061cec077f8c2e4b611ce81d6babf7b7998f0e83ced1",
+        "after_sha256": "303244e6fdbc256b48b4e11a18a978e78eb9ba1ea33cf0c1e151bf83e0667f48",
+        "old": "typeof Ot.ino==`bigint`&&Ot.dev>=0n&&Ot.ino>=0n",
+        "new": "typeof Ot.ino==`bigint`&&(process.platform===`freebsd`||Ot.dev>=0n)&&Ot.ino>=0n"
+      }
+    ],
+    "freebsd-process-start": [
+      {
+        "file": "dist/worker/worker.mjs",
+        "before_sha256": "959463787af111b4a550061cec077f8c2e4b611ce81d6babf7b7998f0e83ced1",
+        "after_sha256": "6d2fb532af43e412dccaae5785faef99cba69391f2a492402880b879603f6309",
+        "old": "let kn=process.platform===`darwin`?getDarwinProcessStartTime(Ot,Zt):process.platform===`win32`?readWindowsProcessStartTimeSync(Ot,_n,Zt):process.platform===`freebsd`?readFreeBsdProcessStartTime(Ot):getProcessStartT",
+        "new": "let kn=(process.platform===`darwin`||process.platform===`freebsd`)?getDarwinProcessStartTime(Ot,Zt):process.platform===`win32`?readWindowsProcessStartTimeSync(Ot,_n,Zt):process.platform===`freebsd`?readFreeBsdProcessStartTime(Ot):getProcessStartT"
+      }
+    ]
+  },
+  "combined_worker_sha256": "0d612650ba58bf10b2f6fcf1c9735230b093cc48e1e4b75683dddde7a292450f"
+}

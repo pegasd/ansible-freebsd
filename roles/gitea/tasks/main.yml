@@ -11,11 +11,12 @@
     state: present
   notify: Restart gitea
 
-- name: Disable conf check (breaks at init)
+- name: Disable the Gitea startup configuration check
   community.general.sysrc:
     name: gitea_configcheck_enable
     value: 'NO'
     state: present
+  when: gitea_disable_config_check | bool
   notify: Restart gitea
 
 - name: Configure gitea

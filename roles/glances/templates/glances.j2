@@ -21,7 +21,7 @@ load_rc_config $name
 
 pidfile="/var/run/glances.pid"
 procname="/usr/local/bin/glances"
-command_interpreter="/usr/local/bin/python3.9"
+command_interpreter="{{ glances_command_interpreter }}"
 command="/usr/sbin/daemon"
 command_args="-f -p ${pidfile} -T ${name} ${procname} -w ${glances_args}"
 

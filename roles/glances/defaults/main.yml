@@ -2,4 +2,6 @@
 glances_command_arguments:
 
 glances_python_version: '3.11'
+glances_command_interpreter: '/usr/local/bin/python{{ glances_python_version }}'
+glances_install_bottle: true
 ...

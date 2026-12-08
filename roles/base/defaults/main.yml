@@ -1,12 +1,6 @@
 ---
-base_packages:
-  - sudo
-  - git
-  - tmux
-  - vim
-  - zsh
-  - htop
-  - rsync
+base_packages: []
+base_disable_sendmail: false
 base_packages_absent: []
 base_extra_packages: []
 ...

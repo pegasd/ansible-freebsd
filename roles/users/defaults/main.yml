@@ -1,5 +1,6 @@
 ---
-users_groups: [ wheel ]
+users_groups: []
+users_home_base: /home
 users_static: {}
-users_storage_group:
+users_storage_group: false
 ...

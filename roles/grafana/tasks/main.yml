@@ -1,7 +1,7 @@
 ---
 - name: Grafana package
   community.general.pkgng:
-    name: grafana9
+    name: '{{ grafana_package }}'
     state: present
 
 - name: Enable service

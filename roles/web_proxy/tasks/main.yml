@@ -1,4 +1,9 @@
 ---
+- name: Require a contact email when requesting certificates
+  ansible.builtin.assert:
+    that: web_proxy_certbot_email is string and web_proxy_certbot_email | length > 0
+  when: web_proxy_certs | length > 0
+
 - name: Bootstrap
   ansible.builtin.import_tasks: bootstrap.yml
 
