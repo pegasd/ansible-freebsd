@@ -1,14 +1,18 @@
 ---
-- name: Glances packages
+- name: Glances package
   community.general.pkgng:
-    name:
-      - 'py{{ glances_python_version | replace(".", "") }}-glances'
-      - 'py{{ glances_python_version | replace(".", "") }}-bottle'
+    name: 'py{{ glances_python_version | replace(".", "") }}-glances'
     state: present
 
+- name: Glances Bottle package
+  community.general.pkgng:
+    name: 'py{{ glances_python_version | replace(".", "") }}-bottle'
+    state: present
+  when: glances_install_bottle | bool
+
 - name: Manage rc.d script for webserver
-  ansible.builtin.copy:
-    src: glances
+  ansible.builtin.template:
+    src: glances.j2
     dest: /usr/local/etc/rc.d/glances
     owner: root
     group: wheel
@@ -27,6 +31,6 @@
     name: glances_args
     value: '{{ glances_command_arguments }}'
     state: present
-  when: glances_command_arguments
+  when: glances_command_arguments | default('', true) | length > 0
   notify: Restart glances
 ...

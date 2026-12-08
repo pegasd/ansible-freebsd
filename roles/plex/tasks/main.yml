@@ -17,5 +17,5 @@
     value: '{{ plex_data_dir }}'
     state: present
   notify: Restart Plex
-  when: plex_data_dir
+  when: plex_data_dir | default('', true) | length > 0
 ...

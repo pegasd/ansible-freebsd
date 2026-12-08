@@ -24,4 +24,5 @@
     - sendmail_submit
     - sendmail_outbound
     - sendmail_msp_queue
+  when: base_disable_sendmail | bool
 ...

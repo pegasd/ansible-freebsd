@@ -1,3 +1,4 @@
 ---
+grafana_package: grafana
 grafana_settings: []
 ...
