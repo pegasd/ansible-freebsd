@@ -1,0 +1,4 @@
+---
+homepage_app_dir: /usr/local/www/homepage
+homepage_port: 8080
+...
