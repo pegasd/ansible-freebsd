@@ -29,4 +29,33 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip3 install ansible ansible-lint
       - run: ansible-lint *
+      - name: Load every collection role from a consuming playbook
+        run: |
+          cat > "$RUNNER_TEMP/collection-smoke.yml" <<'PLAYBOOK'
+          ---
+          - name: Load the FreeBSD roles
+            hosts: localhost
+            roles:
+              - pegasd.freebsd.base
+              - pegasd.freebsd.gitea
+              - pegasd.freebsd.glances
+              - pegasd.freebsd.grafana
+              - pegasd.freebsd.homepage
+              - pegasd.freebsd.jellyfin
+              - pegasd.freebsd.media
+              - pegasd.freebsd.nfsd
+              - pegasd.freebsd.node_exporter
+              - pegasd.freebsd.openclaw
+              - pegasd.freebsd.plex
+              - pegasd.freebsd.prometheus
+              - pegasd.freebsd.snoopy
+              - pegasd.freebsd.unbound
+              - pegasd.freebsd.users
+              - pegasd.freebsd.vaultwarden
+              - pegasd.freebsd.virt
+              - pegasd.freebsd.web_proxy
+              - pegasd.freebsd.wg_client
+              - pegasd.freebsd.wireguard
+          PLAYBOOK
+          ansible-playbook --syntax-check -i localhost, "$RUNNER_TEMP/collection-smoke.yml"
 ...
