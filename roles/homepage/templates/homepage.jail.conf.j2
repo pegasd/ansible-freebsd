@@ -1,0 +1,20 @@
+homepage {
+  # STARTUP/LOGGING
+  exec.start = "/bin/sh /etc/rc";
+  exec.stop = "/bin/sh /etc/rc.shutdown";
+  exec.consolelog = "/var/log/jail_console_${name}.log";
+
+  # PERMISSIONS
+  allow.raw_sockets;
+  exec.clean;
+  mount.devfs;
+
+  # HOSTNAME/PATH
+  host.hostname = "${name}";
+  path = "{{ homepage_jail_parent }}/${name}";
+
+  # NETWORK
+  #vnet = inherit;
+  ip4 = inherit;
+  interface = {{ homepage_jail_interface }};
+}

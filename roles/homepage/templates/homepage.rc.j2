@@ -1,0 +1,50 @@
+#!/bin/sh
+
+# PROVIDE: homepage
+# REQUIRE: LOGIN
+# KEYWORD: shutdown
+# Enable with homepage_enable="YES" in /etc/rc.conf.
+# Roll back by disabling homepage_enable and removing this script.
+
+. /etc/rc.subr
+
+name="homepage"
+rcvar="homepage_enable"
+
+load_rc_config "$name"
+
+: "${homepage_enable:=NO}"
+: "${homepage_chdir:={{ homepage_app_dir }}{{ '}' }}"
+: "${homepage_port:=8080}"
+
+command="/usr/sbin/daemon"
+procname="/usr/sbin/daemon"
+pidfile="/var/run/${name}.pid"
+required_files="${homepage_chdir}/.next/BUILD_ID ${homepage_chdir}/node_modules/next/dist/bin/next"
+start_precmd="homepage_prestart"
+command_args="-f -S -T ${name} -R 10 -P ${pidfile} /usr/local/bin/node ${homepage_chdir}/node_modules/next/dist/bin/next start --port ${homepage_port}"
+
+homepage_prestart()
+{
+    case "$homepage_port" in
+        ''|*[!0-9]*)
+            warn "homepage_port must be an integer from 1 to 65535"
+            return 1
+            ;;
+    esac
+    if [ "$homepage_port" -lt 1 ] || [ "$homepage_port" -gt 65535 ]; then
+        warn "homepage_port must be an integer from 1 to 65535"
+        return 1
+    fi
+    if [ ! -x /usr/local/bin/node ]; then
+        warn "/usr/local/bin/node is not executable"
+        return 1
+    fi
+}
+
+PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+NODE_ENV="production"
+NEXT_TELEMETRY_DISABLED="1"
+export PATH NODE_ENV NEXT_TELEMETRY_DISABLED
+
+run_rc_command "$1"

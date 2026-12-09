@@ -1,0 +1,62 @@
+---
+- name: Validate Homepage adoption settings
+  ansible.builtin.assert:
+    that:
+      - homepage_jail_parent is defined
+      - homepage_jail_parent is match('^(/[a-zA-Z0-9_.-]+)+$')
+      - homepage_jail_interface is defined
+      - homepage_jail_interface is match('^[a-zA-Z][a-zA-Z0-9_.-]*$')
+      - homepage_app_dir is match('^(/[a-zA-Z0-9_.-]+)+$')
+      - homepage_port | string is match('^[1-9][0-9]{0,4}$')
+      - homepage_port | int <= 65535
+      - homepage_enabled is defined
+      - homepage_enabled is boolean
+
+- name: Check existing Homepage deployment files
+  ansible.builtin.stat:
+    path: '{{ item }}'
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  loop:
+    - /etc/jail.conf.d/homepage.conf
+    - '{{ homepage_jail_parent }}/homepage/etc/rc.conf'
+    - '{{ homepage_jail_parent }}/homepage/usr/local/etc/rc.d/homepage'
+  register: homepage_existing_files
+
+- name: Require existing Homepage deployment files
+  ansible.builtin.assert:
+    that: item.stat.isreg | default(false)
+    fail_msg: 'Homepage adoption requires an existing regular file at {{ item.item }}.'
+  loop: '{{ homepage_existing_files.results }}'
+  loop_control:
+    label: '{{ item.item }}'
+
+- name: Manage Homepage jail definition
+  ansible.builtin.template:
+    src: homepage.jail.conf.j2
+    dest: /etc/jail.conf.d/homepage.conf
+    owner: root
+    group: wheel
+    mode: '0644'
+
+- name: Manage Homepage rc script inside the jail
+  ansible.builtin.template:
+    src: homepage.rc.j2
+    dest: '{{ homepage_jail_parent }}/homepage/usr/local/etc/rc.d/homepage'
+    owner: root
+    group: wheel
+    mode: '0755'
+    validate: /bin/sh -n %s
+
+- name: Manage Homepage rc settings inside the jail
+  community.general.sysrc:
+    path: '{{ homepage_jail_parent }}/homepage/etc/rc.conf'
+    name: '{{ item.name }}'
+    value: '{{ item.value }}'
+  loop:
+    - name: homepage_enable
+      value: "{{ 'YES' if homepage_enabled else 'NO' }}"
+    - name: homepage_port
+      value: '{{ homepage_port | string }}'
+...
