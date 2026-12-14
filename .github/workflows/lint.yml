@@ -49,6 +49,7 @@ jobs:
               - pegasd.freebsd.nfsd
               - pegasd.freebsd.node_exporter
               - pegasd.freebsd.openclaw
+              - pegasd.freebsd.pf
               - pegasd.freebsd.plex
               - pegasd.freebsd.prometheus
               - pegasd.freebsd.snoopy

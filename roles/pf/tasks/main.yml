@@ -1,0 +1,36 @@
+---
+- name: Check that the PF ruleset and destination are specified
+  ansible.builtin.assert:
+    that:
+      - pf_rules_content is defined and pf_rules_content is string
+      - pf_rules_path is string and pf_rules_path.startswith('/')
+    fail_msg: Set pf_rules_content to a PF ruleset and pf_rules_path to an absolute path.
+
+- name: Load the PF kernel module for validation
+  ansible.builtin.command: /sbin/kldload -n pf
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Install the validated PF ruleset
+  ansible.builtin.copy:
+    dest: "{{ pf_rules_path }}"
+    owner: root
+    group: wheel
+    mode: '0644'
+    content: "{{ pf_rules_content }}"
+    validate: /sbin/pfctl -nf %s
+  notify: Reload PF
+
+- name: Select the ruleset for PF
+  community.general.sysrc:
+    name: pf_rules
+    value: "{{ pf_rules_path }}"
+    state: present
+  notify: Reload PF
+
+- name: Enable and start PF
+  ansible.builtin.service:
+    name: pf
+    enabled: true
+    state: started
+...
