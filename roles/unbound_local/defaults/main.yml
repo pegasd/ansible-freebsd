@@ -1,0 +1,5 @@
+---
+unbound_local_search_domains: []
+unbound_local_insecure_domains: {}
+unbound_local_allow_localhost_queries: false
+...

@@ -50,6 +50,7 @@ jobs:
               - pegasd.freebsd.prometheus
               - pegasd.freebsd.snoopy
               - pegasd.freebsd.unbound
+              - pegasd.freebsd.unbound_local
               - pegasd.freebsd.users
               - pegasd.freebsd.vaultwarden
               - pegasd.freebsd.virt
