@@ -10,6 +10,7 @@ versions, paths, IDs and secrets in the consuming playbook.
 - `web_proxy` installs nginx and Certbot and configures reverse proxy
   virtual hosts. `unbound` and `wireguard` configure DNS and WireGuard
   services.
+- `pf` installs a validated PF ruleset and enables the FreeBSD PF service.
 - `unbound_local` configures the FreeBSD base resolver, search domains
   and private DNSSEC exceptions.
 - `homepage` adopts an existing Homepage jail definition and rc service.

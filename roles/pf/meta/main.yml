@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: pegasd
+  description: Configure and enable the FreeBSD PF firewall
+  role_name: pf
+  license: BSD
+  platforms:
+    - name: FreeBSD
+      versions: [ all ]
+  min_ansible_version: '2.15'
+...
