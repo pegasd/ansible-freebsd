@@ -31,6 +31,9 @@ jobs:
       - run: ansible-lint *
       - name: Load every collection role from a consuming playbook
         run: |
+          export ANSIBLE_COLLECTIONS_PATH="$RUNNER_TEMP/collections"
+          mkdir -p "$ANSIBLE_COLLECTIONS_PATH/ansible_collections/pegasd"
+          ln -s "$GITHUB_WORKSPACE" "$ANSIBLE_COLLECTIONS_PATH/ansible_collections/pegasd/freebsd"
           cat > "$RUNNER_TEMP/collection-smoke.yml" <<'PLAYBOOK'
           ---
           - name: Load the FreeBSD roles
@@ -50,6 +53,7 @@ jobs:
               - pegasd.freebsd.prometheus
               - pegasd.freebsd.snoopy
               - pegasd.freebsd.unbound
+              - pegasd.freebsd.unbound_local
               - pegasd.freebsd.users
               - pegasd.freebsd.vaultwarden
               - pegasd.freebsd.virt

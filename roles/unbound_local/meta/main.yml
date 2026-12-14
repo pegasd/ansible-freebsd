@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: pegasd
+  description: Configure the FreeBSD base system caching resolver
+  role_name: unbound_local
+  license: BSD
+  platforms:
+    - name: FreeBSD
+      versions: [ all ]
+  min_ansible_version: '2.15'
+...

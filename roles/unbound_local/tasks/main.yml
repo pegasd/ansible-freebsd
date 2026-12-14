@@ -1,0 +1,77 @@
+---
+- name: Validate resolver settings
+  vars:
+    unbound_local_domains: '{{ unbound_local_search_domains + (unbound_local_insecure_domains.keys() | list) }}'
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - unbound_local_allow_localhost_queries is boolean
+      - unbound_local_search_domains is sequence and unbound_local_search_domains is not string
+      - unbound_local_insecure_domains is mapping
+      - unbound_local_insecure_domains.values() | reject('boolean') | list | length == 0
+      - unbound_local_domains | reject('match', '^[a-zA-Z0-9-]+([.][a-zA-Z0-9-]+)*$') | list | length == 0
+
+- name: Enable local_unbound
+  community.general.sysrc:
+    name: local_unbound_enable
+    value: 'YES'
+
+- name: Ensure the configuration directory exists before local_unbound setup
+  ansible.builtin.file:
+    path: /var/unbound/conf.d
+    state: directory
+    owner: unbound
+    group: unbound
+    mode: '0755'
+
+- name: Start local_unbound and initialize its base configuration
+  ansible.builtin.service:
+    name: local_unbound
+    state: started
+
+- name: Configure the resolver search list
+  ansible.builtin.lineinfile:
+    path: /etc/resolv.conf
+    regexp: '^\s*(search|domain)\s+'
+    line: "search {{ unbound_local_search_domains | join(' ') }}"
+    insertbefore: '^nameserver\s+'
+  when: unbound_local_search_domains | length > 0
+
+- name: Configure DNSSEC exceptions for private domains
+  ansible.builtin.copy:
+    dest: '/var/unbound/conf.d/{{ item.key }}.conf'
+    content: |
+      server:
+          domain-insecure: "{{ item.key }}."
+    owner: root
+    group: unbound
+    mode: '0644'
+  loop: '{{ unbound_local_insecure_domains | dict2items | selectattr("value") }}'
+  notify: Reload local_unbound
+
+- name: Allow queries to localhost
+  ansible.builtin.copy:
+    dest: /var/unbound/conf.d/allow_localhost_queries.conf
+    content: |
+      server:
+          do-not-query-localhost: no
+    owner: root
+    group: unbound
+    mode: '0644'
+  when: unbound_local_allow_localhost_queries
+  notify: Reload local_unbound
+
+- name: Remove disabled DNSSEC exceptions
+  ansible.builtin.file:
+    path: '/var/unbound/conf.d/{{ item.key }}.conf'
+    state: absent
+  loop: '{{ unbound_local_insecure_domains | dict2items | rejectattr("value") }}'
+  notify: Reload local_unbound
+
+- name: Restore the default localhost query policy
+  ansible.builtin.file:
+    path: /var/unbound/conf.d/allow_localhost_queries.conf
+    state: absent
+  when: not unbound_local_allow_localhost_queries
+  notify: Reload local_unbound
+...
