@@ -1,0 +1,29 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# PROVIDE: furumusic
+# REQUIRE: LOGIN postgresql
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=furumusic
+rcvar=furumusic_enable
+load_rc_config "$name"
+: "${furumusic_enable:=NO}"
+
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export HOME=/var/db/furumusic
+export FURU_LOG_LEVEL=warn
+export FURU_DATABASE_URL='postgresql://furumusic@localhost/furumusic?host=/tmp'
+export FURU_AGENT_STORAGE_DIR=/library FURU_AGENT_INBOX_DIR="$HOME/inbox"
+export FURU_AGENT_ENABLED=false FURU_AGENT_LLM_URL=http://127.0.0.1:1
+export FURU_FEDERATION_ENABLED=false FURU_SIMILARITY_ENABLED=false
+export FURU_LYRICS_ENRICHMENT_ENABLED=false FURU_LYRICS_INDEXING_ENABLED=false
+export FURU_DOWNLOADS_ENABLED=false FURU_SWAGGER_ENABLED=false
+
+furumusic_chdir="$HOME"
+command=/usr/sbin/daemon
+procname=/usr/sbin/daemon
+pidfile=/var/run/furumusic.pid
+command_args="-f -o /var/log/furumusic.log -R 10 -P $pidfile -u furumusic /usr/local/bin/furumusic -l {{ furumusic_bind }}:{{ furumusic_port }}"
+run_rc_command "$1"

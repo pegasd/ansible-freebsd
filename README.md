@@ -13,6 +13,8 @@ versions, paths, IDs and secrets in the consuming playbook.
 - `pf` installs a validated PF ruleset and enables the FreeBSD PF service.
 - `unbound_local` configures the FreeBSD base resolver, search domains
   and private DNSSEC exceptions.
+- [`furumusic`](roles/furumusic/README.md) provisions a FreeBSD jail, installs
+  runtime packages and manages the player’s rc service.
 - `homepage` adopts an existing Homepage jail definition and rc service.
   Supply the jail parent directory, interface and current application settings.
   The role requires existing deployment files and leaves jail boot policy,

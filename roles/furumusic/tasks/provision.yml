@@ -1,0 +1,94 @@
+---
+- name: Validate Furumusic deployment
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['system'] == 'FreeBSD'
+      - furumusic_jail_parent is match('^(/[a-zA-Z0-9_-]+)+$')
+      - furumusic_jail_root == furumusic_jail_parent + '/furumusic'
+      - not furumusic_library.startswith(furumusic_jail_root + '/')
+      - not furumusic_jail_root.startswith(furumusic_library + '/')
+      - furumusic_library is match('^(/[a-zA-Z0-9_-]+)+/library$')
+      - furumusic_base_cache is match('^(/[a-zA-Z0-9_-]+)+$')
+      - furumusic_base_url is match('^https://')
+      - furumusic_base_sha256 is match('^[a-f0-9]{64}$')
+      - furumusic_dns is match('^[0-9.]+$')
+      - furumusic_bind is match('^[0-9.]+$')
+      - furumusic_port | string is match('^[0-9]+$')
+      - furumusic_port | int >= 1024 and furumusic_port | int <= 65535
+      - furumusic_uid | int >= 1000
+
+- name: Inspect jail root and library
+  ansible.builtin.stat:
+    path: '{{ item }}'
+    get_checksum: false
+  loop:
+    - '{{ furumusic_jail_root }}'
+    - '{{ furumusic_library }}'
+  register: furumusic_dirs
+
+- name: Require real directories for the jail and music
+  ansible.builtin.assert:
+    that: not item.stat.exists or item.stat.isdir
+  loop: '{{ furumusic_dirs.results }}'
+  loop_control:
+    label: '{{ item.item }}'
+
+- name: Check installed jail base
+  ansible.builtin.stat:
+    path: '{{ furumusic_jail_root }}/.furumusic-base'
+  register: furumusic_base
+
+- name: Verify the installed base matches the selected release
+  ansible.builtin.command: 'cat {{ furumusic_jail_root }}/.furumusic-base'
+  changed_when: false
+  check_mode: false
+  register: furumusic_installed_base
+  failed_when: furumusic_installed_base.rc != 0 or furumusic_installed_base.stdout != furumusic_base_sha256
+  when: furumusic_base.stat.exists
+
+- name: Inspect unmarked jail root
+  ansible.builtin.command: 'ls -A {{ furumusic_jail_root }}'
+  register: furumusic_contents
+  changed_when: false
+  failed_when: furumusic_contents.rc != 0 or furumusic_contents.stdout != ''
+  check_mode: false
+  when: furumusic_dirs.results[0].stat.exists and not furumusic_base.stat.exists
+
+- name: Create jail root
+  ansible.builtin.file:
+    path: '{{ furumusic_jail_root }}'
+    state: directory
+    owner: root
+    group: wheel
+    mode: '0755'
+
+- name: Bootstrap new jail
+  when: not furumusic_base.stat.exists
+  block:
+    - name: Fetch verified FreeBSD userland
+      ansible.builtin.get_url:
+        url: '{{ furumusic_base_url }}'
+        checksum: 'sha256:{{ furumusic_base_sha256 }}'
+        dest: '{{ furumusic_base_cache }}/furumusic-{{ furumusic_base_sha256 }}.txz'
+        tmp_dest: '{{ furumusic_base_cache }}'
+        timeout: 120
+        mode: '0600'
+
+    # FreeBSD bsdtar preserves base flags and permissions.
+    - name: Extract jail base  # noqa: command-instead-of-module
+      ansible.builtin.command:
+        cmd: 'tar -xpf {{ furumusic_base_cache }}/furumusic-{{ furumusic_base_sha256 }}.txz -C {{ furumusic_jail_root }}'
+      changed_when: true
+      when: not ansible_check_mode
+
+    - name: Record installed base checksum
+      ansible.builtin.copy:
+        dest: '{{ furumusic_jail_root }}/.furumusic-base'
+        content: "{{ furumusic_base_sha256 }}\n"
+        mode: '0600'
+      when: not ansible_check_mode
+
+- name: Configure jail and install packages
+  ansible.builtin.import_tasks: jail.yml
+  when: furumusic_base.stat.exists or not ansible_check_mode
+...

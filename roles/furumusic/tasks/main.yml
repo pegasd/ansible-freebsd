@@ -1,0 +1,8 @@
+---
+- name: Provision the Furumusic jail
+  ansible.builtin.import_tasks: provision.yml
+
+- name: Configure the Furumusic service
+  ansible.builtin.import_tasks: rc.yml
+  when: furumusic_base.stat.exists or not ansible_check_mode
+...

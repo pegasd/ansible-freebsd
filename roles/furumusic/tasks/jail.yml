@@ -1,0 +1,64 @@
+---
+- name: Create dedicated storage and mountpoint
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: directory
+    owner: '{{ furumusic_uid }}'
+    group: '{{ furumusic_uid }}'
+    mode: '0750'
+  loop:
+    - '{{ furumusic_library }}'
+    - '{{ furumusic_jail_root }}/library'
+
+- name: Configure jail DNS
+  ansible.builtin.copy:
+    dest: '{{ furumusic_jail_root }}/etc/resolv.conf'
+    content: "nameserver {{ furumusic_dns }}\n"
+    mode: '0644'
+
+- name: Install Furumusic jail definition
+  ansible.builtin.template:
+    src: jail.conf.j2
+    dest: /etc/jail.conf.d/furumusic.conf
+    mode: '0644'
+  register: furumusic_jail_definition
+
+- name: Enable the host jail service
+  community.general.sysrc:
+    name: jail_enable
+    value: 'YES'
+
+- name: Read explicit jail startup list
+  ansible.builtin.command: sysrc -n jail_list
+  register: furumusic_jails
+  changed_when: false
+  check_mode: false
+
+- name: Include Furumusic in explicit jail startup list
+  community.general.sysrc:
+    name: jail_list
+    value: furumusic
+    state: value_present
+  when: furumusic_jails.stdout | trim | length > 0
+
+- name: Check running jail
+  ansible.builtin.command: jls -j furumusic name
+  register: furumusic_running
+  changed_when: false
+  failed_when: furumusic_running.rc not in [0, 1]
+  check_mode: false
+
+# Pass a single jail name to the host rc script.
+- name: Start or update only the Furumusic jail  # noqa: command-instead-of-module
+  ansible.builtin.command: "service jail {{ 'restart' if furumusic_running.rc == 0 else 'start' }} furumusic"
+  when: furumusic_running.rc != 0 or furumusic_jail_definition.changed
+  changed_when: true
+
+- name: Install Furumusic packages inside the jail
+  community.general.pkgng:
+    jail: furumusic
+    name: '{{ furumusic_packages }}'
+    state: present
+  register: furumusic_install
+  when: furumusic_running.rc == 0 or not ansible_check_mode
+...

@@ -1,0 +1,14 @@
+furumusic {
+  path = "{{ furumusic_jail_root }}";
+  host.hostname = "furumusic";
+  exec.clean;
+  exec.start = "/bin/sh /etc/rc";
+  exec.stop = "/bin/sh /etc/rc.shutdown";
+  exec.consolelog = "/var/log/jail_console_furumusic.log";
+  mount.devfs;
+  mount = "{{ furumusic_library }} {{ furumusic_jail_root }}/library nullfs rw,nosuid,noexec 0 0";
+  ip4 = inherit;
+  sysvshm = new;
+  sysvsem = new;
+  sysvmsg = new;
+}
