@@ -1,0 +1,12 @@
+---
+furumusic_base_cache: /var/cache
+furumusic_jail_root: '{{ furumusic_jail_parent }}/furumusic'
+furumusic_bind: '127.0.0.1'
+furumusic_port: 8000
+furumusic_packages:
+  - furumusic
+  - ca_root_nss
+  - onnxruntime
+  - ffmpeg
+  - chromaprint
+...

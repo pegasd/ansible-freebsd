@@ -1,0 +1,42 @@
+---
+- name: Create and verify jailed service identity
+  ansible.builtin.shell: |
+    set -eu
+    if ! jexec furumusic pw groupshow furumusic >/dev/null 2>&1; then
+      jexec furumusic pw groupadd furumusic -g {{ furumusic_uid | int }}
+      echo created
+    fi
+    if ! jexec furumusic pw usershow furumusic >/dev/null 2>&1; then
+      jexec furumusic pw useradd furumusic -g furumusic -u {{ furumusic_uid | int }} -w no -d /var/db/furumusic -s /usr/sbin/nologin
+      echo created
+    fi
+    test "$(jexec furumusic id -u furumusic)" = "{{ furumusic_uid | int }}"
+    test "$(jexec furumusic id -g furumusic)" = "{{ furumusic_uid | int }}"
+  register: furumusic_user
+  changed_when: "'created' in furumusic_user.stdout"
+
+- name: Prepare player state and inbox
+  ansible.builtin.file:
+    path: '{{ furumusic_jail_root }}/var/db/{{ item }}'
+    state: directory
+    owner: '{{ furumusic_uid }}'
+    group: '{{ furumusic_uid }}'
+    mode: '0750'
+  loop:
+    - furumusic
+    - furumusic/inbox
+
+- name: Install Furumusic rc service
+  ansible.builtin.template:
+    src: furumusic.rc.j2
+    dest: '{{ furumusic_jail_root }}/usr/local/etc/rc.d/furumusic'
+    mode: '0755'
+    validate: /bin/sh -n %s
+  register: furumusic_rc
+
+- name: Enable the player at jail startup
+  community.general.sysrc:
+    jail: furumusic
+    name: furumusic_enable
+    value: 'YES'
+...

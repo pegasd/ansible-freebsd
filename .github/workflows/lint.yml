@@ -40,6 +40,7 @@ jobs:
             hosts: localhost
             roles:
               - pegasd.freebsd.base
+              - pegasd.freebsd.furumusic
               - pegasd.freebsd.gitea
               - pegasd.freebsd.glances
               - pegasd.freebsd.grafana
