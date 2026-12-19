@@ -8,7 +8,7 @@ the expected file hashes. The gateway role does not apply the edits.
 | `freebsd-negative-device-id` | Accept signed device IDs on FreeBSD. The inode check remains unsigned. |
 | `freebsd-process-start` | Use the `ps` path for FreeBSD process start times. Review compatibility with existing locks and leases before enabling. |
 | `codex-discovery-version` | Change the model-catalog HTTP query from client version `0.154.0` to `0.156.0`. Keep pending a catalog comparison. |
-| `codex-model-fallback` | Include GPT-6 Sol, Luna and GPT-6.1 Sol in the GPT-5.6 template fallback. Review against the account's live catalog and runtime model route. |
+| `codex-model-fallback` | Include GPT-6 Sol, GPT-6 Luna, GPT-6.1 Sol and GPT-6.3 Astra in the GPT-5.6 template fallback. Review against the account's live catalog and runtime model route. |
 
 Verify the registry tarball against the integrity in the manifest, then
 extract it into a staging directory. From this directory, check the device-ID
