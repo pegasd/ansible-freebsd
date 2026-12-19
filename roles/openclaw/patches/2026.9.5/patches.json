@@ -23,9 +23,9 @@
       {
         "file": "dist/openai-chatgpt-provider-CMz1fOo_.mjs",
         "before_sha256": "cefe47b44897dfdf7bae6c2f5ed461ef3def5e22403f7c6bb26bfe2aec7c9b55",
-        "after_sha256": "68cb017f1498cd414f4808bcd7d6dd7ca9425ad168c3b94323068ba522982f31",
+        "after_sha256": "e3bb4959d6e19485713392ce3eeae53cf5907d050a29f3af940f58ef2ba328d7",
         "old": "} else if (ctx.agentRuntimeId === \"codex\" && ctx.authProfileId === void 0 && ctx.authProfileMode === void 0 && ctx.providerConfig?.auth === void 0) {",
-        "new": "} else if ((lower === \"gpt-6-sol\" || lower === \"gpt-6-luna\" || lower === \"gpt-6.1-sol\") || (ctx.agentRuntimeId === \"codex\" && ctx.authProfileId === void 0 && ctx.authProfileMode === void 0 && ctx.providerConfig?.auth === void 0)) {"
+        "new": "} else if ((lower === \"gpt-6-sol\" || lower === \"gpt-6-luna\" || lower === \"gpt-6.1-sol\" || lower === \"gpt-6.3-astra\") || (ctx.agentRuntimeId === \"codex\" && ctx.authProfileId === void 0 && ctx.authProfileMode === void 0 && ctx.providerConfig?.auth === void 0)) {"
       }
     ],
     "freebsd-negative-device-id": [
