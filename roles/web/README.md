@@ -8,6 +8,7 @@ Use this role on a dedicated nginx instance because it owns the main
 | --- | --- | --- |
 | `web_listen_address` | `127.0.0.1` | IPv4 address to bind. The address must be available when nginx starts. |
 | `web_listen_port` | `8080` | HTTP port. Terminate TLS at a trusted proxy when serving remote clients. |
+| `web_api_port` | `0` | Proxy /api/ to this loopback HTTP port when nonzero. |
 | `web_allowed_clients` | `[127.0.0.1]` | Allowed client addresses or CIDRs. When behind a proxy, allow the proxy's upstream source address. |
 | `web_document_root` | `/usr/local/www/static-site` | Root-owned static asset directory. Use an absolute path without spaces. |
 | `web_index_src` | `index.html` | Controller-side source for the landing page. Set to an empty string to manage the page separately. |
