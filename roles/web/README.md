@@ -10,7 +10,7 @@ Use this role on a dedicated nginx instance because it owns the main
 | `web_listen_port` | `8080` | HTTP port. Terminate TLS at a trusted proxy when serving remote clients. |
 | `web_allowed_clients` | `[127.0.0.1]` | Allowed client addresses or CIDRs. When behind a proxy, allow the proxy's upstream source address. |
 | `web_document_root` | `/usr/local/www/static-site` | Root-owned static asset directory. Use an absolute path without spaces. |
-| `web_index_src` | `index.html` | Controller-side source for the landing page. An absolute path can override the example bundled with the role. |
+| `web_index_src` | `index.html` | Controller-side source for the landing page. Set to an empty string to manage the page separately. |
 
 Run with privilege escalation and the `community.general` collection. Additional
 static assets can be deployed separately beneath the document root. Directory
