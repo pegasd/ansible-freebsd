@@ -47,6 +47,12 @@ http {
     ssl_certificate_key /usr/local/etc/letsencrypt/live/{{ vhost.cert }}/privkey.pem;
 
     location / {
+{% if vhost.allowed_clients | default([]) %}
+{% for client in vhost.allowed_clients %}
+      allow {{ client }};
+{% endfor %}
+      deny all;
+{% endif %}
       proxy_pass http://{{ vhost.proxy_to }};
     }
   }

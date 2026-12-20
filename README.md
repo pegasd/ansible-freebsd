@@ -7,6 +7,7 @@ versions, paths, IDs and secrets in the consuming playbook.
 
 - `base` configures packages and Sendmail boot services. `users` manages users
   and their dotfiles.
+- [`web`](roles/web/README.md) serves a static site with nginx.
 - `web_proxy` installs nginx and Certbot and configures reverse proxy
   virtual hosts. `unbound` and `wireguard` configure DNS and WireGuard
   services.

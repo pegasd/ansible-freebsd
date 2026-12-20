@@ -1,0 +1,6 @@
+---
+- name: Reload static site nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+...

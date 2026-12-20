@@ -1,0 +1,40 @@
+{{ ansible_managed | comment }}
+worker_processes auto;
+
+events {
+  worker_connections 1024;
+}
+
+http {
+  include /usr/local/etc/nginx/mime.types;
+  default_type application/octet-stream;
+  sendfile on;
+  server_tokens off;
+
+  server {
+    listen {{ web_listen_address }}:{{ web_listen_port }};
+    server_name _;
+    absolute_redirect off;
+    root {{ web_document_root }};
+    index index.html;
+    autoindex off;
+    disable_symlinks on;
+
+{% for client in web_allowed_clients %}
+    allow {{ client }};
+{% endfor %}
+    deny all;
+
+    add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+
+    location ~ (^|/)\. {
+      deny all;
+    }
+
+    location / {
+      try_files $uri $uri/ =404;
+    }
+  }
+}

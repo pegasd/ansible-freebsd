@@ -59,6 +59,7 @@ jobs:
               - pegasd.freebsd.users
               - pegasd.freebsd.vaultwarden
               - pegasd.freebsd.virt
+              - pegasd.freebsd.web
               - pegasd.freebsd.web_proxy
               - pegasd.freebsd.wg_client
               - pegasd.freebsd.wireguard

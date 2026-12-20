@@ -17,3 +17,8 @@ variables to control renewal.
 ### Limitations
 - The role copies `options-ssl-nginx.conf` from the installed
   `certbot-nginx` package path, which may change between package versions.
+
+A virtual host can set `allowed_clients` to a list of source addresses or CIDRs.
+When the list is nonempty, nginx denies requests from all other sources. The
+addresses are those of the direct connections to nginx. Omit the list to keep
+the default unrestricted access.
