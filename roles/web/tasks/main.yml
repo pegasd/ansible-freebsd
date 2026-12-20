@@ -1,0 +1,47 @@
+---
+- name: Ensure the site has an explicit client allowlist
+  ansible.builtin.assert:
+    that: web_allowed_clients | length > 0
+
+- name: Install nginx
+  community.general.pkgng:
+    name: nginx
+    state: present
+  register: web_nginx_package
+
+- name: Create the static document root
+  ansible.builtin.file:
+    path: '{{ web_document_root }}'
+    state: directory
+    owner: root
+    group: wheel
+    mode: '0755'
+  register: web_site_root
+
+- name: Install the landing page
+  ansible.builtin.copy:
+    src: '{{ web_index_src }}'
+    dest: '{{ web_document_root }}/index.html'
+    owner: root
+    group: wheel
+    mode: '0644'
+  when: not ansible_check_mode or not web_site_root.changed
+
+- name: Configure the static site
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /usr/local/etc/nginx/nginx.conf
+    owner: root
+    group: wheel
+    mode: '0644'
+    validate: /usr/local/sbin/nginx -t -c %s
+  notify: Reload static site nginx
+  when: not ansible_check_mode or not web_nginx_package.changed
+
+- name: Enable and start nginx
+  ansible.builtin.service:
+    name: nginx
+    enabled: true
+    state: started
+  when: not ansible_check_mode or not web_nginx_package.changed
+...

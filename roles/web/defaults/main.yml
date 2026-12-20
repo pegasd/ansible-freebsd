@@ -1,0 +1,7 @@
+---
+web_listen_address: 127.0.0.1
+web_listen_port: 8080
+web_allowed_clients: [ 127.0.0.1 ]
+web_document_root: /usr/local/www/static-site
+web_index_src: index.html
+...
