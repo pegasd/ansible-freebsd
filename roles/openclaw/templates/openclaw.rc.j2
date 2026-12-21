@@ -16,7 +16,7 @@ load_rc_config "$name"
 : ${openclaw_home:="{{ openclaw_home }}"}
 : ${openclaw_state_dir:="{{ openclaw_state_dir }}"}
 : ${openclaw_workspace_dir:="{{ openclaw_workspace_dir }}"}
-: ${openclaw_log:="/var/log/openclaw.log"}
+: ${openclaw_log:="{{ openclaw_log_file | default('/var/log/openclaw.log') }}"}
 
 pidfile="/var/run/openclaw/openclaw.pid"
 
@@ -24,6 +24,20 @@ start_precmd="openclaw_precmd"
 
 openclaw_precmd()
 {
+{% for dataset, mountpoint in (openclaw_required_zfs_mounts | default({})).items() %}
+    if ! /sbin/mount -p | /usr/bin/awk -v dataset={{ dataset | quote }} -v path={{ mountpoint | quote }} '
+        $1 == dataset && $2 == path && $3 == "zfs" && $4 ~ /(^|,)rw(,|$)/ { found = 1 }
+        END { exit !found }'; then
+        warn "OpenClaw requires a writable ZFS mount at {{ mountpoint }}"
+        return 1
+    fi
+{% endfor %}
+{% if openclaw_tmp_dir is defined %}
+    if [ ! -d {{ openclaw_tmp_dir | quote }} ] || [ -L {{ openclaw_tmp_dir | quote }} ]; then
+        warn "OpenClaw temporary directory is unavailable"
+        return 1
+    fi
+{% endif %}
     install -d -o "${openclaw_run_user}" -g "{{ '${openclaw_run_user}' if openclaw_group == openclaw_user else openclaw_group }}" \
         /var/run/openclaw
 
@@ -37,6 +51,11 @@ command_args="-f -P ${pidfile} -u ${openclaw_run_user} \
     /usr/bin/env \
 {% if openclaw_execution_path is defined %}
         PATH={{ openclaw_execution_path | quote }} \
+{% endif %}
+{% if openclaw_tmp_dir is defined %}
+        TMPDIR={{ openclaw_tmp_dir | quote }} \
+        TMP={{ openclaw_tmp_dir | quote }} \
+        TEMP={{ openclaw_tmp_dir | quote }} \
 {% endif %}
         HOME=${openclaw_home} \
         OPENCLAW_HOME=${openclaw_home} \

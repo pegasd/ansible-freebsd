@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 ### Added
+- Allow the OpenClaw role to configure temporary storage and daemon logs and require writable ZFS mounts at startup.
 - Add optional runtime PATH and post-install tasks to the OpenClaw role, with FreeBSD compatibility patches for 2026.12.16.
 - Allow the web role to proxy API requests to a loopback service.
 - Allow static sites to manage their own landing page.
