@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 ### Added
+- Add optional runtime PATH and post-install tasks to the OpenClaw role, with FreeBSD compatibility patches for 2026.12.16.
 - Allow the web role to proxy API requests to a loopback service.
 - Allow static sites to manage their own landing page.
 - Add the web role for serving private static sites with nginx.

@@ -35,6 +35,9 @@ command="/usr/sbin/daemon"
 command_args="-f -P ${pidfile} -u ${openclaw_run_user} \
     -o ${openclaw_log} \
     /usr/bin/env \
+{% if openclaw_execution_path is defined %}
+        PATH={{ openclaw_execution_path | quote }} \
+{% endif %}
         HOME=${openclaw_home} \
         OPENCLAW_HOME=${openclaw_home} \
         OPENCLAW_STATE_DIR=${openclaw_state_dir} \
