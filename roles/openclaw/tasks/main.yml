@@ -15,8 +15,9 @@
     global: true
     executable: /usr/local/bin/npm
     state: present
+  register: openclaw_npm_install
   environment:
-    PATH: /usr/local/bin:/usr/bin:/bin
+    PATH: '{{ openclaw_execution_path | default("/usr/local/bin:/usr/bin:/bin") }}'
 
 - name: Create OpenClaw group
   ansible.builtin.group:
@@ -74,6 +75,12 @@
     that: openclaw_config.stat.isreg | default(false)
     fail_msg: Provision openclaw.json separately before enabling the OpenClaw gateway.
   when: openclaw_enabled | bool
+
+- name: Run OpenClaw post-install tasks
+  ansible.builtin.include_tasks: '{{ openclaw_post_install_tasks }}'
+  when:
+    - openclaw_post_install_tasks is defined
+    - not (ansible_check_mode and openclaw_npm_install.changed)
 
 - name: Set OpenClaw boot policy
   community.general.sysrc:
