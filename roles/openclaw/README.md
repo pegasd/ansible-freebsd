@@ -21,6 +21,16 @@ Set `openclaw_execution_path` to an absolute, colon-delimited PATH when
 OpenClaw needs a separately provisioned Node.js runtime. The npm task and
 gateway use the same path. Omitting it preserves the system runtime selection.
 
+Set `openclaw_tmp_dir` to an existing private directory for TMPDIR, TMP and
+TEMP. OpenClaw can also use its own preferred temporary path. Set
+`openclaw_log_file` to redirect daemon output (default `/var/log/openclaw.log`).
+Use absolute paths without spaces and a root-controlled log parent.
+
+Optionally map ZFS dataset names to absolute mount points in
+`openclaw_required_zfs_mounts`. The rc startup check requires each mapping
+to be mounted read-write. Provision these filesystems in the calling play
+before applying the role. By default the role requires no ZFS mounts.
+
 Set `openclaw_post_install_tasks` to a trusted tasks file when the consuming
 playbook needs version-specific preparation before gateway startup. In check
 mode the file runs only if the pinned package is already installed.
