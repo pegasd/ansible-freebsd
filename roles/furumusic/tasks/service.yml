@@ -1,0 +1,56 @@
+---
+- name: Check for an active administrator before enabling remote access
+  ansible.builtin.shell: |
+    jexec -U postgres furumusic /usr/local/bin/psql -XAt -v ON_ERROR_STOP=1 -d furumusic <<'SQL'
+    SELECT to_regclass('public.furumusic__user') IS NOT NULL AS ready \gset
+    \if :ready
+    SELECT EXISTS (SELECT FROM furumusic__user WHERE role = 'admin' AND is_active);
+    \endif
+    SQL
+  check_mode: false
+  failed_when: not ansible_check_mode and furumusic_admin.rc != 0
+  changed_when: false
+  register: furumusic_admin
+
+- name: Keep first-run setup on loopback
+  ansible.builtin.set_fact:
+    furumusic_address: "{{ furumusic_remote_bind if furumusic_admin.stdout == 't' else '127.0.0.1' }}"
+
+- name: Configure the jailed player
+  ansible.builtin.import_tasks: rc.yml
+  vars:
+    furumusic_bind: '{{ furumusic_address }}'
+
+- name: Inspect player status
+  ansible.builtin.command: jexec furumusic service furumusic status
+  register: furumusic_service
+  changed_when: false
+  failed_when: furumusic_service.rc not in [ 0, 1 ]
+
+- name: Start player or apply changes
+  ansible.builtin.command: "jexec furumusic service furumusic {{ 'restart' if furumusic_service.rc == 0 else 'start' }}"
+  when:
+    - not ansible_check_mode
+    - furumusic_service.rc != 0 or furumusic_rc.changed or furumusic_build is changed or furumusic_install is changed
+  changed_when: true
+
+- name: Check player readiness
+  ansible.builtin.import_tasks: health.yml
+  when: not ansible_check_mode
+
+# The scheduler can start before migrations finish on a new database.
+- name: Recover a scheduler that missed the initial schema
+  when: not ansible_check_mode and furumusic_scheduler.stdout == 'f'
+  block:
+    - name: Restart after initial schema creation
+      ansible.builtin.command: jexec furumusic service furumusic restart
+      changed_when: true
+
+    - name: Check readiness after restart
+      ansible.builtin.import_tasks: health.yml
+
+- name: Require inbox discovery registration
+  ansible.builtin.assert:
+    that: furumusic_scheduler.stdout == 't'
+  when: not ansible_check_mode
+...

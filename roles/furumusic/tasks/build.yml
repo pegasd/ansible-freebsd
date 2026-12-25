@@ -1,0 +1,82 @@
+---
+- name: Install build tools inside the jail
+  community.general.pkgng:
+    jail: furumusic
+    name:
+      - rust
+      - pkgconf
+      - cmake-core
+      - gmake
+      - perl5
+    state: present
+
+- name: Add isolated unprivileged builder
+  ansible.builtin.shell: |
+    if ! jexec furumusic pw usershow furubuild >/dev/null 2>&1; then
+      jexec furumusic pw useradd furubuild -m -d /var/furubuild -s /bin/sh -w no
+      echo created
+    fi
+  register: furumusic_builder
+  changed_when: "'created' in furumusic_builder.stdout"
+
+- name: Stage the current checkout
+  block:
+    - name: Prepare source archive on the controller
+      delegate_to: localhost
+      become: false
+      block:
+        - name: Allocate local source archive
+          ansible.builtin.tempfile:
+            suffix: .tar
+          register: furumusic_archive
+          changed_when: false
+
+        # Pack controller-side sources with BSD tar.
+        - name: Package the exact checkout including uncommitted changes  # noqa: command-instead-of-module
+          ansible.builtin.command:
+            cmd: 'tar -cf {{ furumusic_archive.path }} --exclude=.DS_Store Cargo.toml Cargo.lock build.rs prompts src templates'
+            chdir: '{{ furumusic_source_dir }}'
+          environment:
+            COPYFILE_DISABLE: '1'
+          changed_when: false
+
+        - name: Fingerprint the application source
+          ansible.builtin.stat:
+            path: '{{ furumusic_archive.path }}'
+            checksum_algorithm: sha256
+          register: furumusic_source
+
+    - name: Copy project archive into the jail
+      ansible.builtin.copy:
+        src: '{{ furumusic_archive.path }}'
+        dest: '{{ furumusic_jail_root }}/var/furubuild/source.tar'
+        mode: '0644'
+  always:
+    - name: Remove temporary controller archive
+      ansible.builtin.file:
+        path: '{{ furumusic_archive.path }}'
+        state: absent
+      when: furumusic_archive.path is defined
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+- name: Install build instructions
+  ansible.builtin.template:
+    src: build.sh.j2
+    dest: '{{ furumusic_jail_root }}/usr/local/bin/build-furumusic'
+    mode: '0755'
+    validate: /bin/sh -n %s
+
+- name: Compile the locked dependencies and install the player
+  ansible.builtin.command:
+    argv:
+      - jexec
+      - furumusic
+      - /usr/local/bin/build-furumusic
+      - '{{ furumusic_source.stat.checksum }}'
+  register: furumusic_build
+  changed_when: "'installed furumusic' in furumusic_build.stdout"
+  async: 7200
+  poll: 15
+...

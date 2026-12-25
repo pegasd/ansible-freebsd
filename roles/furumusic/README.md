@@ -29,3 +29,28 @@ The consuming playbook controls database initialization and player restarts.
 Check mode previews bootstrap on a new host. On a running jail it also checks
 the jail definition, packages and rc configuration. Numeric IDs that exist
 only in the jail can cause host account lookup warnings in check mode.
+
+## Optional application deployment
+
+Use `ansible.builtin.import_role` with `name: pegasd.freebsd.furumusic` and
+`tasks_from: application` to manage the complete jail, player and database.
+The default entry point remains unchanged. Use a dedicated fresh jail or
+a compatible database with backups. This entry point manages PostgreSQL
+socket settings and may restart PostgreSQL and the player.
+
+Provide `furumusic_pg_version` and include the corresponding PostgreSQL
+server and contrib packages and runtime dependencies in `furumusic_packages`.
+Set `furumusic_remote_bind` to the intended IPv4 listen address. Setup stays
+on loopback until an active administrator exists. Tunnel to /admin/setup,
+create the account and rerun the play. A live run checks that the player
+requires a session and that inbox discovery is registered.
+
+Supply `furumusic_build_profile` (dev or release) and a positive
+`furumusic_build_jobs` count. When the binary is missing or
+`furumusic_rebuild=true` (default false), set `furumusic_source_dir`
+to a trusted local checkout. The build archives the working tree including
+uncommitted source changes, compiles inside the jail and skips matching
+build stamps. Inspect /var/log/furumusic-build.log inside the jail on failure.
+
+Check mode skips compilation, database changes, restarts and health probes.
+With an existing binary it reads administrator status and previews rc changes.

@@ -1,0 +1,33 @@
+---
+- name: Validate local Furumusic settings
+  ansible.builtin.assert:
+    that:
+      - furumusic_pg_version | string is match('^[1-9][0-9]$')
+      - furumusic_remote_bind is match('^[0-9.]+$')
+      - furumusic_build_profile in ['dev', 'release']
+      - furumusic_build_jobs | string is match('^[1-9][0-9]*$')
+
+- name: Provision the jail and runtime packages
+  ansible.builtin.import_tasks: provision.yml
+
+- name: Inspect installed player
+  ansible.builtin.stat:
+    path: '{{ furumusic_jail_root }}/usr/local/bin/furumusic'
+    get_checksum: false
+    get_mime: false
+  register: furumusic_binary
+
+- name: Build on first install or explicit update
+  ansible.builtin.import_tasks: build.yml
+  when:
+    - not ansible_check_mode
+    - not furumusic_binary.stat.exists or furumusic_rebuild | default(false) | bool
+
+- name: Prepare database
+  ansible.builtin.import_tasks: database.yml
+  when: not ansible_check_mode
+
+- name: Configure player
+  ansible.builtin.import_tasks: service.yml
+  when: not ansible_check_mode or furumusic_binary.stat.exists
+...

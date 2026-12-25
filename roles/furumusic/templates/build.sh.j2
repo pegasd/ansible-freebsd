@@ -1,0 +1,30 @@
+#!/bin/sh
+# {{ ansible_managed }}
+set -eu
+export PATH=/usr/local/bin:/usr/local/sbin:/bin:/usr/bin:/sbin:/usr/sbin
+cd /var/furubuild
+case "${1:-}" in ''|*[!0-9a-f]*) exit 2 ;; esac
+test "$(sha256 -q source.tar)" = "$1"
+stamp="$1 $(sha256 -q "$0") $(rustc --version)"
+if [ -x /usr/local/bin/furumusic ] && [ "$(cat /var/db/furumusic-build 2>/dev/null || true)" = "$stamp" ]; then
+    exit 0
+fi
+export HOME=/var/furubuild
+export CARGO_TARGET_DIR="$HOME/target" CARGO_HOME="$HOME/.cargo"
+export ORT_LIB_PATH=/usr/local/lib ORT_PREFER_DYNAMIC_LINK=1
+export CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_INCREMENTAL=false
+export CARGO_HTTP_MULTIPLEXING=false
+if ! su -m furubuild -c "
+    set -eu
+    mkdir -p $1
+    cd $1
+    tar -xf ../source.tar
+    nice -n 10 cargo build --locked --jobs {{ furumusic_build_jobs }} --profile {{ furumusic_build_profile }} --bin furumusic --config 'profile.dev.package.\"*\".opt-level=0'
+" > /var/log/furumusic-build.log 2>&1; then
+    tail -60 /var/log/furumusic-build.log >&2
+    exit 1
+fi
+install -S -m 0755 target/{{ 'debug' if furumusic_build_profile == 'dev' else 'release' }}/furumusic /usr/local/bin/furumusic
+su -m furubuild -c "FURU_LOG_LEVEL=warn /usr/local/bin/furumusic --version"
+printf '%s\n' "$stamp" > /var/db/furumusic-build
+echo 'installed furumusic'

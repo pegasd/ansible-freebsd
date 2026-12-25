@@ -66,6 +66,11 @@ jobs:
               - pegasd.freebsd.web_proxy
               - pegasd.freebsd.wg_client
               - pegasd.freebsd.wireguard
+            tasks:
+              - name: Load the optional Furumusic application entry point
+                ansible.builtin.import_role:
+                  name: pegasd.freebsd.furumusic
+                  tasks_from: application
           PLAYBOOK
           ansible-playbook --syntax-check -i localhost, "$RUNNER_TEMP/collection-smoke.yml"
 ...
