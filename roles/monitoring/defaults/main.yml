@@ -1,0 +1,8 @@
+---
+monitoring_package_audit_enabled: false
+monitoring_package_audit_prefix: freebsd
+monitoring_textfile_dir: /var/tmp/node_exporter
+monitoring_package_audit_python: /usr/local/bin/python3
+monitoring_package_audit_refresh: '24 6 * * *'
+monitoring_package_audit_cached: '*/5 * * * *'
+...

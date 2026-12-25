@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 ### Added
+- Add the monitoring role to publish optional package vulnerability metrics for Node Exporter.
 - Add optional private Node provisioning, ZFS storage management and verified FreeBSD gateway and Codex patching to OpenClaw.
 - Add the crash_dumps role for compressed kernel dumps and protected ZFS storage.
 - Allow the OpenClaw role to configure temporary storage and daemon logs and require writable ZFS mounts at startup.

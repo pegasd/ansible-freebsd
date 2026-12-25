@@ -1,0 +1,135 @@
+#!{{ monitoring_package_audit_python }}
+"""Publish package findings that have an upgrade with no known VuXML issues."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+
+DATABASE = Path("/var/db/{{ monitoring_package_audit_prefix | replace('_', '-') }}-package-audit/vuln.xml")
+METRICS = Path("{{ monitoring_textfile_dir }}/{{ monitoring_package_audit_prefix }}_package_audit.prom")
+PKG = "/usr/local/sbin/pkg"
+LAST_SUCCESS = "{{ monitoring_package_audit_prefix }}_package_audit_last_success_timestamp_seconds"
+
+
+def pkg(*args):
+    return subprocess.run(
+        [PKG, *args], stdout=subprocess.PIPE, text=True, timeout=120,
+        env={**os.environ, "LC_ALL": "C"},
+    )
+
+
+def audit(*packages, refresh=False):
+    result = pkg(
+        "audit", *(("-F",) if refresh else ()),
+        "--raw=json-compact", "-f", str(DATABASE), "--", *packages,
+    )
+    if result.returncode not in (0, 1):
+        raise RuntimeError(f"pkg audit exited with status {result.returncode}")
+
+    # pkg can print a database refresh notice before the compact JSON.
+    report = json.loads(result.stdout.strip().rpartition("\n")[2])
+    packages = report.get("packages", {})
+    package_count = report["pkg_count"]
+    if not isinstance(packages, dict) or type(package_count) is not int or package_count != len(packages):
+        raise ValueError("Invalid pkg audit package count")
+    if bool(package_count) != bool(result.returncode):
+        raise ValueError("pkg audit result disagrees with its exit status")
+    counts = [package["issue_count"] for package in packages.values()]
+    if any(type(count) is not int or count < 1 for count in counts):
+        raise ValueError("Invalid pkg audit issue count")
+    return packages
+
+
+def planned_upgrades():
+    plan = pkg("upgrade", "-n", "-U")
+    plan.check_returncode()
+    if "Your packages are up to date." in plan.stdout:
+        return
+    # Downgrades use the same arrow notation. Only parse the upgrade section.
+    in_upgrades = False
+    saw_plan = False
+    for line in plan.stdout.splitlines():
+        if not line.startswith((" ", "\t")):
+            in_upgrades = line == "Installed packages to be UPGRADED:"
+            if line.startswith(("Installed packages ", "New packages ", "New groups ")):
+                saw_plan = True
+        elif in_upgrades:
+            match = re.fullmatch(
+                r"\s+(\S+):\s+(\S+)\s+->\s+(\S+)(?:\s+\[[^]]+\])?(?:\s+\(vulnerable!\))?\s*",
+                line,
+            )
+            if not match:
+                raise ValueError(f"Unexpected pkg upgrade entry: {line}")
+            yield match.groups()
+    if not saw_plan:
+        raise ValueError("Unrecognized pkg upgrade output")
+
+
+def fixable_packages(vulnerable):
+    if not vulnerable:
+        return []
+    inventory = pkg("query", "%n|%v|%k")
+    inventory.check_returncode()
+    installed = {
+        name: (version, locked)
+        for name, version, locked in (line.split("|") for line in inventory.stdout.splitlines())
+    }
+    fixable = []
+    for name, old, new in planned_upgrades():
+        if name not in vulnerable:
+            continue
+        version, locked = installed[name]
+        if version != vulnerable[name]["version"] or version != old:
+            raise RuntimeError(f"Installed version changed during audit: {name}")
+        if locked not in ("0", "1"):
+            raise ValueError(f"Invalid lock status: {name}")
+        if locked == "0" and not audit(f"{name}-{new}"):
+            fixable.append(vulnerable[name])
+    return fixable
+
+
+def main(cached=False):
+    # A local recheck must never make a failed daily database refresh look fresh.
+    if cached:
+        if not METRICS.exists() or not DATABASE.exists():
+            return
+        previous = METRICS.read_text(encoding="ascii")
+        timestamp = re.search(rf"^{LAST_SUCCESS} ([0-9]+)$", previous, re.MULTILINE)
+        if not timestamp:
+            raise ValueError("Missing daily audit timestamp")
+    fixable = fixable_packages(audit(refresh=not cached))
+    metrics = (
+        ("{{ monitoring_package_audit_prefix }}_vulnerable_packages", "Vulnerable packages with a planned upgrade clear of VuXML findings.", len(fixable)),
+        ("{{ monitoring_package_audit_prefix }}_package_vulnerability_findings", "VuXML findings on packages with a fixed upgrade.", sum(p["issue_count"] for p in fixable)),
+        (LAST_SUCCESS, "Unix time of the last successful daily package audit.", int(timestamp[1]) if cached else int(time.time())),
+    )
+    content = "".join(
+        f"# HELP {name} {description}\n# TYPE {name} gauge\n{name} {value}\n"
+        for name, description, value in metrics
+    )
+    if cached and content == previous:
+        return
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="ascii", dir=METRICS.parent, prefix=".pkg-audit-", delete=False
+        ) as output:
+            temp = Path(output.name)
+            output.write(content)
+            os.fchmod(output.fileno(), 0o644)
+        os.replace(temp, METRICS)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cached", action="store_true", help="Recheck without refreshing VuXML")
+    main(cached=parser.parse_args().cached)
