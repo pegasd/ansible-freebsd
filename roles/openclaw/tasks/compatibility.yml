@@ -1,0 +1,25 @@
+---
+- name: Apply FreeBSD SQLite and process inspection fixes
+  ansible.builtin.script:
+    cmd: >-
+      {{ (role_path ~ '/patches/2026.12.16/apply.py') | quote }}
+      /usr/local/lib/node_modules/openclaw
+      {{ '--check' if ansible_check_mode else '--apply' }}
+    executable: /usr/local/bin/python3
+  check_mode: false
+  register: openclaw_core_patch
+  changed_when: (openclaw_core_patch.stdout | trim) != 'changes=0'
+
+- name: Verify and patch the Codex plugin
+  ansible.builtin.include_tasks: codex.yml
+  vars:
+    openclaw_service_account: [ /usr/local/bin/sudo, -n, -u, '{{ openclaw_user }}', -- ]
+    openclaw_service_cli: >-
+      {{ openclaw_service_account + ["/usr/bin/env",
+         "HOME=" ~ openclaw_home, "OPENCLAW_HOME=" ~ openclaw_home,
+         "OPENCLAW_STATE_DIR=" ~ openclaw_state_dir, "OPENCLAW_WORKSPACE_DIR=" ~ openclaw_workspace_dir,
+         "PATH=" ~ (openclaw_execution_path | default("/usr/local/bin:/usr/bin:/bin")), "/usr/local/bin/openclaw"] }}
+  when:
+    - openclaw_codex_plugin_spec is defined
+    - (openclaw_enabled | bool) or (openclaw_codex_reconcile | default(false) | bool)
+...

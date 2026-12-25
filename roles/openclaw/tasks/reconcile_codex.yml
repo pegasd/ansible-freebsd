@@ -1,0 +1,24 @@
+---
+- name: Check that the OpenClaw service is stopped
+  ansible.builtin.command:
+    argv: [ /usr/sbin/service, openclaw, onestatus ]
+  register: openclaw_codex_service
+  changed_when: false
+  failed_when: >-
+    openclaw_codex_service.rc != 1
+    or 'is not running' not in openclaw_codex_service.stdout
+
+- name: Install the pinned official Codex plugin
+  ansible.builtin.command:
+    argv: '{{ openclaw_service_cli + ["plugins", "install", "npm:" ~ openclaw_codex_plugin_spec, "--pin", "--force"] }}'
+  changed_when: true
+  no_log: true
+
+- name: Inspect the pinned Codex plugin record
+  ansible.builtin.command:
+    argv: '{{ openclaw_service_cli + ["plugins", "inspect", "codex", "--json"] }}'
+  register: openclaw_codex_inspection
+  changed_when: false
+  no_log: true
+
+...
