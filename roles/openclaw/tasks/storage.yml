@@ -1,0 +1,80 @@
+---
+- name: Require the temporary dataset in the startup mount checks
+  ansible.builtin.assert:
+    that:
+      - openclaw_required_zfs_mounts[openclaw_tmp_dataset] == openclaw_tmp_dir
+      - openclaw_tmp_dir is match('^/[^ ]+')
+      - openclaw_log_file is match('^/.+/[^/]+$')
+      - (openclaw_log_file | dirname) not in ['/', '/var', '/var/log', '/tmp', '/usr', '/usr/local']
+
+- name: Read active OpenClaw filesystems
+  ansible.builtin.command:
+    argv: [ /sbin/mount, -p ]
+  register: openclaw_mounts
+  check_mode: false
+  changed_when: false
+
+- name: Require existing ZFS storage before creating OpenClaw paths
+  ansible.builtin.assert:
+    that:
+      - openclaw_mounts.stdout is search('(?m)^' ~ (item.key | regex_escape) ~ '\s+' ~ (item.value | regex_escape) ~ '\s+zfs\s+rw(,|\s)')
+  loop: '{{ openclaw_required_zfs_mounts | dict2items }}'
+  when: item.key != openclaw_tmp_dataset
+
+- name: Inspect the OpenClaw temporary dataset
+  ansible.builtin.command:
+    argv: [ /sbin/zfs, list, -H, -o, 'name,mountpoint,mounted,canmount', '{{ openclaw_tmp_dataset }}' ]
+  register: openclaw_tmp_zfs
+  check_mode: false
+  changed_when: false
+  failed_when: openclaw_tmp_zfs.rc != 0 and 'dataset does not exist' not in openclaw_tmp_zfs.stderr
+
+- name: Provision a missing temporary filesystem
+  ansible.builtin.include_tasks:
+    file: provision_tmp.yml
+    apply:
+      tags: [ openclaw_storage ]
+  when: openclaw_tmp_zfs.rc != 0
+
+- name: Verify the temporary mount before changing its permissions
+  when: openclaw_tmp_zfs.rc == 0 or not ansible_check_mode
+  block:
+    - name: Read mounted ZFS filesystems
+      ansible.builtin.command:
+        argv: [ /sbin/mount, -p ]
+      register: openclaw_active_mounts
+      check_mode: false
+      changed_when: false
+
+    - name: Require the expected writable temporary filesystem
+      ansible.builtin.assert:
+        that:
+          - openclaw_active_mounts.stdout is search('(?m)^' ~ (openclaw_tmp_dataset | regex_escape) ~ '\s+' ~ (openclaw_tmp_dir | regex_escape) ~ '\s+zfs\s+rw(,|\s)')
+          - openclaw_tmp_zfs.rc != 0 or openclaw_tmp_zfs.stdout.split() == [openclaw_tmp_dataset, openclaw_tmp_dir, 'yes', 'on']
+
+    - name: Restrict the mounted temporary directory to OpenClaw
+      ansible.builtin.file:
+        path: '{{ openclaw_tmp_dir }}'
+        state: directory
+        owner: '{{ openclaw_user }}'
+        group: '{{ openclaw_group }}'
+        mode: '0700'
+
+- name: Create the root-controlled OpenClaw daemon log directory
+  ansible.builtin.file:
+    path: '{{ openclaw_log_file | dirname }}'
+    state: directory
+    owner: root
+    group: '{{ openclaw_group }}'
+    mode: '0750'
+
+- name: Create a private daemon log without changing its timestamps
+  ansible.builtin.file:
+    path: '{{ openclaw_log_file }}'
+    state: touch
+    owner: '{{ openclaw_user }}'
+    group: '{{ openclaw_group }}'
+    mode: '0640'
+    access_time: preserve
+    modification_time: preserve
+...

@@ -3,10 +3,29 @@
   ansible.builtin.assert:
     that: openclaw_version | length > 0
 
+- name: Require a supported OpenClaw patch version
+  ansible.builtin.assert:
+    that:
+      - openclaw_version == '2026.12.16'
+      - openclaw_post_install_tasks is not defined
+  when: openclaw_freebsd_patches | default(false) | bool
+
+- name: Require a matching Codex release and integrity pin
+  ansible.builtin.assert:
+    that:
+      - openclaw_codex_plugin_spec == '@openclaw/codex@' ~ openclaw_version
+      - openclaw_codex_plugin_integrity is match('^sha512-')
+  when: openclaw_freebsd_patches | default(false) | bool and openclaw_codex_plugin_spec is defined
+
 - name: Install OpenClaw runtime packages
   community.general.pkgng:
     name: '{{ openclaw_runtime_packages }}'
     state: present
+
+- name: Provision an optional private Node runtime
+  ansible.builtin.import_tasks: runtime.yml
+  when: openclaw_private_node_dir is defined
+  tags: [ openclaw_runtime ]
 
 - name: Install pinned OpenClaw gateway
   community.general.npm:
@@ -20,12 +39,14 @@
     PATH: '{{ openclaw_execution_path | default("/usr/local/bin:/usr/bin:/bin") }}'
 
 - name: Create OpenClaw group
+  tags: [ openclaw_storage ]
   ansible.builtin.group:
     name: '{{ openclaw_group }}'
     gid: '{{ openclaw_gid | default(omit) }}'
     system: true
 
 - name: Create OpenClaw service account
+  tags: [ openclaw_storage ]
   ansible.builtin.user:
     name: '{{ openclaw_user }}'
     uid: '{{ openclaw_uid | default(omit) }}'
@@ -34,6 +55,11 @@
     create_home: false
     shell: /usr/sbin/nologin
     system: true
+
+- name: Manage optional ZFS storage and daemon logs
+  ansible.builtin.import_tasks: storage.yml
+  when: openclaw_manage_storage | default(false) | bool
+  tags: [ openclaw_storage ]
 
 - name: Create OpenClaw directories
   ansible.builtin.file:
@@ -75,6 +101,12 @@
     that: openclaw_config.stat.isreg | default(false)
     fail_msg: Provision openclaw.json separately before enabling the OpenClaw gateway.
   when: openclaw_enabled | bool
+
+- name: Apply optional FreeBSD compatibility patches
+  ansible.builtin.include_tasks: compatibility.yml
+  when:
+    - openclaw_freebsd_patches | default(false) | bool
+    - not (ansible_check_mode and openclaw_npm_install.changed)
 
 - name: Run OpenClaw post-install tasks
   ansible.builtin.include_tasks: '{{ openclaw_post_install_tasks }}'

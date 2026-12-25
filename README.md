@@ -26,7 +26,7 @@ versions, paths, IDs and secrets in the consuming playbook.
   services. `snoopy` checks configured rc services.
 - `gitea`, `vaultwarden`, `plex`, `jellyfin` and `media` configure
   application and media services.
-- `openclaw` adopts an npm-installed OpenClaw gateway. Set its version and
+- [`openclaw`](roles/openclaw/) adopts an npm-installed OpenClaw gateway. Set its version and
   host-specific paths and IDs in the playbook, and provision its configuration
   and credentials separately.
 - `virt`, `nfsd`, `wg_client` and the other service roles support

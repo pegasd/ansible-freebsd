@@ -1,0 +1,40 @@
+---
+- name: Inspect the proposed temporary mount point
+  ansible.builtin.stat:
+    path: '{{ openclaw_tmp_dir }}'
+    follow: false
+  register: openclaw_tmp_target
+
+- name: Require an unused mount point after preserving previous contents
+  ansible.builtin.assert:
+    that: >-
+      not openclaw_tmp_target.stat.exists or
+      (openclaw_tmp_target.stat.isdir and openclaw_tmp_target.stat.uid == 0
+       and openclaw_tmp_target.stat.mode == '0700')
+    fail_msg: Stop OpenClaw and archive and move the existing temporary directory before provisioning.
+
+- name: Check that a previously prepared mount point is empty
+  ansible.builtin.command:
+    argv: [ /bin/ls, -A, '{{ openclaw_tmp_dir }}' ]
+  check_mode: false
+  changed_when: false
+  register: openclaw_mount_contents
+  failed_when: openclaw_mount_contents.rc != 0 or openclaw_mount_contents.stdout | length > 0
+  no_log: true
+  when: openclaw_tmp_target.stat.exists
+
+- name: Create a private mount point on the underlying filesystem
+  ansible.builtin.command:
+    argv: [ /bin/mkdir, -m, '0700', '{{ openclaw_tmp_dir }}' ]
+    creates: '{{ openclaw_tmp_dir }}'
+
+- name: Create the temporary ZFS filesystem
+  community.general.zfs:
+    name: '{{ openclaw_tmp_dataset }}'
+    state: present
+    extra_zfs_properties:
+      mountpoint: '{{ openclaw_tmp_dir }}'
+      setuid: 'off'
+      devices: 'off'
+
+...

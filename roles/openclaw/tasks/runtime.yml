@@ -1,0 +1,98 @@
+---
+- name: Require a pinned private runtime first on the execution path
+  ansible.builtin.assert:
+    that:
+      - openclaw_private_node_dir is match('^/[a-zA-Z0-9._/-]+$')
+      - openclaw_execution_path.split(':')[0] == openclaw_private_node_dir
+      - openclaw_private_node_pkg_url is match('^https://')
+      - openclaw_private_node_pkg_sha256 is match('^[a-f0-9]{64}$')
+      - openclaw_private_node_sha256 is match('^[a-f0-9]{64}$')
+
+- name: Inspect the private OpenClaw Node executable
+  ansible.builtin.stat:
+    path: '{{ openclaw_private_node_dir }}/node'
+    checksum_algorithm: sha256
+  register: openclaw_private_node
+
+- name: Set up the private OpenClaw Node runtime
+  when: (openclaw_private_node.stat.checksum | default('')) != openclaw_private_node_sha256
+  block:
+    - name: Create the private OpenClaw Node directory
+      ansible.builtin.file:
+        path: '{{ openclaw_private_node_dir }}'
+        state: directory
+        owner: root
+        group: wheel
+        mode: '0755'
+
+    - name: Report a pending runtime installation in check mode
+      ansible.builtin.debug:
+        msg: The private Node executable is missing or differs from its pin.
+      changed_when: true
+      when: ansible_check_mode
+
+    - name: Verify and install the pinned FreeBSD Node executable
+      when: not ansible_check_mode
+      block:
+        - name: Allocate a temporary package extraction directory
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: openclaw-node.
+          register: openclaw_node_stage
+
+        - name: Download the verified FreeBSD Node package
+          ansible.builtin.get_url:
+            url: '{{ openclaw_private_node_pkg_url }}'
+            checksum: 'sha256:{{ openclaw_private_node_pkg_sha256 }}'
+            dest: '{{ openclaw_node_stage.path }}/node.pkg'
+            mode: '0600'
+
+        # Stream one member from the FreeBSD package without unpacking its absolute paths.
+        - name: Extract the Node executable  # noqa: command-instead-of-module
+          ansible.builtin.shell:
+            cmd: /usr/bin/tar -xOf node.pkg /usr/local/bin/node > node
+            chdir: '{{ openclaw_node_stage.path }}'
+          changed_when: true
+
+        - name: Inspect the extracted Node executable
+          ansible.builtin.stat:
+            path: '{{ openclaw_node_stage.path }}/node'
+            checksum_algorithm: sha256
+          register: openclaw_extracted_node
+
+        - name: Verify the extracted Node executable
+          ansible.builtin.assert:
+            that: openclaw_extracted_node.stat.checksum == openclaw_private_node_sha256
+
+        - name: Allow the verified candidate to run during staging
+          ansible.builtin.file:
+            path: '{{ openclaw_node_stage.path }}/node'
+            mode: '0700'
+
+        - name: Check that the staged Node executable can load its libraries
+          ansible.builtin.command:
+            argv: [ '{{ openclaw_node_stage.path }}/node', --version ]
+          changed_when: false
+
+        - name: Publish the verified Node executable
+          ansible.builtin.copy:
+            src: '{{ openclaw_node_stage.path }}/node'
+            dest: '{{ openclaw_private_node_dir }}/node'
+            owner: root
+            group: wheel
+            mode: '0755'
+            remote_src: true
+      always:
+        - name: Remove the temporary package extraction directory
+          ansible.builtin.file:
+            path: '{{ openclaw_node_stage.path }}'
+            state: absent
+          when: openclaw_node_stage.path is defined
+
+- name: Verify the private Node runtime before invoking npm
+  ansible.builtin.command:
+    argv: [ '{{ openclaw_private_node_dir }}/node', --version ]
+  check_mode: false
+  changed_when: false
+  when: not ansible_check_mode or (openclaw_private_node.stat.checksum | default('')) == openclaw_private_node_sha256
+...

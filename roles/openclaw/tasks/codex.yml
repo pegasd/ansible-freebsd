@@ -1,0 +1,57 @@
+---
+- name: Inspect the Codex plugin installation
+  ansible.builtin.command:
+    argv: '{{ openclaw_service_cli + ["plugins", "inspect", "codex", "--json"] }}'
+  register: openclaw_codex_inspection
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Determine whether the expected Codex plugin is installed
+  ansible.builtin.set_fact:
+    openclaw_codex_needs_install: >-
+      {{ openclaw_codex_inspection.rc != 0
+         or ((openclaw_codex_inspection.stdout | from_json).install | default({}, true)).resolvedSpec
+            | default('') != openclaw_codex_plugin_spec }}
+  no_log: true
+
+- name: Reconcile the pinned Codex plugin during maintenance
+  ansible.builtin.include_tasks: reconcile_codex.yml
+  when:
+    - openclaw_codex_needs_install
+    - openclaw_codex_reconcile | default(false) | bool
+    - not ansible_check_mode
+
+- name: Require a readable pinned Codex plugin record
+  ansible.builtin.assert:
+    that: openclaw_codex_inspection.rc == 0
+    fail_msg: Inspect the Codex plugin or reconcile its pinned version with the gateway stopped.
+
+- name: Read the active Codex plugin record
+  ansible.builtin.set_fact:
+    openclaw_codex_record: '{{ openclaw_codex_inspection.stdout | from_json }}'
+  no_log: true
+
+- name: Verify the official Codex plugin source and path
+  ansible.builtin.assert:
+    that:
+      - openclaw_codex_record.plugin.trustedOfficialInstall | bool
+      - openclaw_codex_record.install.source == 'npm'
+      - openclaw_codex_record.install.resolvedSpec == openclaw_codex_plugin_spec
+      - openclaw_codex_record.install.integrity == openclaw_codex_plugin_integrity
+      - openclaw_codex_record.install.installPath == openclaw_codex_record.plugin.rootDir
+      - openclaw_codex_record.install.installPath.startswith(openclaw_state_dir ~ '/npm/projects/')
+    fail_msg: Verify the installed Codex plugin and reconcile its pinned version with the gateway stopped.
+
+- name: Apply the FreeBSD Codex process census compatibility patch
+  ansible.builtin.command:
+    argv: >-
+      {{ openclaw_service_account + ["/usr/local/bin/python3", "-B", "-", "--codex-plugin",
+         openclaw_codex_record.install.installPath]
+         + (["--check"] if ansible_check_mode else ["--apply"]) }}
+    stdin: '{{ lookup("ansible.builtin.file", role_path ~ "/patches/2026.12.16/apply.py") }}'
+  check_mode: false
+  register: openclaw_codex_transport_patch
+  changed_when: (openclaw_codex_transport_patch.stdout | trim) != 'changes=0'
+...
