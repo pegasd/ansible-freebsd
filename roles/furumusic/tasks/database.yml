@@ -1,0 +1,51 @@
+---
+- name: Configure jail PostgreSQL startup
+  community.general.sysrc:
+    jail: furumusic
+    name: '{{ item.key }}'
+    value: '{{ item.value }}'
+  loop:
+    - {key: postgresql_enable, value: 'YES'}
+    - {key: postgresql_data, value: '/var/db/postgres/data{{ furumusic_pg_version }}'}
+    - key: postgresql_initdb_flags
+      value: '--encoding=UTF8 --locale=C --auth-local=peer --auth-host=reject'
+
+- name: Initialize PostgreSQL
+  ansible.builtin.command:
+    cmd: jexec furumusic service postgresql initdb
+    creates: '{{ furumusic_jail_root }}/var/db/postgres/data{{ furumusic_pg_version }}/PG_VERSION'
+
+- name: Restrict database connections to local sockets
+  ansible.builtin.lineinfile:
+    path: '{{ furumusic_jail_root }}/var/db/postgres/data{{ furumusic_pg_version }}/postgresql.conf'
+    regexp: '^#?{{ item.key }}\s*='
+    line: "{{ item.key }} = '{{ item.value }}'"
+  loop:
+    - {key: listen_addresses, value: ''}
+    - {key: unix_socket_directories, value: /tmp}
+  register: furumusic_sockets
+
+- name: Inspect jail PostgreSQL status
+  ansible.builtin.command: jexec furumusic service postgresql status
+  register: furumusic_postgres
+  changed_when: false
+  failed_when: furumusic_postgres.rc not in [ 0, 1, 3 ]
+
+- name: Start jail PostgreSQL with local sockets
+  ansible.builtin.command: "jexec furumusic service postgresql {{ 'restart' if furumusic_postgres.rc == 0 else 'start' }}"
+  when: furumusic_postgres.rc != 0 or furumusic_sockets.changed
+  changed_when: true
+
+- name: Create unprivileged application login and database
+  ansible.builtin.shell: |
+    set -eu
+    psql() {
+        jexec -U postgres furumusic /usr/local/bin/psql -X -v ON_ERROR_STOP=1 -At "$@"
+    }
+    psql -d postgres <<'SQL'
+    SELECT 'CREATE ROLE furumusic LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'furumusic') \gexec
+    SELECT 'CREATE DATABASE furumusic OWNER furumusic' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'furumusic') \gexec
+    SQL
+  register: furumusic_db
+  changed_when: "'CREATE' in furumusic_db.stdout"
+...

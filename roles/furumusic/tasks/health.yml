@@ -1,0 +1,18 @@
+---
+- name: Verify the player requires a session
+  ansible.builtin.uri:
+    url: 'http://{{ furumusic_address }}:{{ furumusic_port }}/offline-probe'
+    status_code: 401
+    use_proxy: false
+  register: furumusic_health
+  until: furumusic_health.status == 401
+  retries: 20
+  delay: 3
+
+- name: Inspect inbox discovery registration
+  ansible.builtin.command: >-
+    jexec -U furumusic furumusic /usr/local/bin/psql -XAtd furumusic
+    -c "SELECT EXISTS (SELECT FROM furumusic__scheduled_job WHERE name = 'inbox_discover')"
+  register: furumusic_scheduler
+  changed_when: false
+...
