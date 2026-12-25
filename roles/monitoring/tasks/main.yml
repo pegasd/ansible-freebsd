@@ -1,0 +1,5 @@
+---
+- name: Manage package vulnerability metrics
+  ansible.builtin.import_tasks: package_audit.yml
+  when: monitoring_package_audit_enabled | bool
+...

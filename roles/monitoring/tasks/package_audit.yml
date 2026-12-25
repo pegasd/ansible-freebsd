@@ -1,0 +1,42 @@
+---
+- name: Validate collector paths and metric prefix
+  ansible.builtin.assert:
+    that:
+      - monitoring_package_audit_prefix is match('^[a-zA-Z_][a-zA-Z0-9_]*$')
+      - monitoring_package_audit_python is match('^/[a-zA-Z0-9._/-]+$')
+      - monitoring_textfile_dir is match('^/[a-zA-Z0-9._/-]+$')
+
+- name: Create the package audit work directory
+  become: true
+  ansible.builtin.file:
+    path: /var/db/{{ monitoring_package_audit_prefix | replace('_', '-') }}-package-audit
+    state: directory
+    owner: nobody
+    group: nobody
+    mode: '0700'
+
+- name: Install the package vulnerability metrics collector
+  become: true
+  ansible.builtin.template:
+    src: package_audit.py.j2
+    dest: /usr/local/libexec/{{ monitoring_package_audit_prefix }}_package_audit.py
+    owner: root
+    group: wheel
+    mode: '0755'
+
+- name: Schedule the package vulnerability audit
+  become: true
+  vars:
+    monitoring_package_audit_command: >-
+      /usr/bin/lockf -k -t 180
+      /var/db/{{ monitoring_package_audit_prefix | replace('_', '-') }}-package-audit/audit.lock /usr/local/libexec/{{ monitoring_package_audit_prefix }}_package_audit.py
+  ansible.builtin.copy:
+    dest: /etc/cron.d/{{ monitoring_package_audit_prefix }}_package_audit
+    owner: root
+    group: wheel
+    mode: '0644'
+    content: |
+      # Ansible managed
+      {{ monitoring_package_audit_refresh }} root /bin/timeout 180 /usr/local/sbin/pkg update -q && /usr/local/bin/sudo -n -u nobody -- {{ monitoring_package_audit_command }}
+      {{ monitoring_package_audit_cached }} nobody {{ monitoring_package_audit_command }} --cached
+...

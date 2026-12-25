@@ -48,6 +48,7 @@ jobs:
               - pegasd.freebsd.homepage
               - pegasd.freebsd.jellyfin
               - pegasd.freebsd.media
+              - pegasd.freebsd.monitoring
               - pegasd.freebsd.nfsd
               - pegasd.freebsd.node_exporter
               - pegasd.freebsd.openclaw
