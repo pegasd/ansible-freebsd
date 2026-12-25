@@ -1,0 +1,90 @@
+---
+- name: Require an explicit dump device and ZFS dataset
+  ansible.builtin.assert:
+    that:
+      - crash_dumps_device is match('^/dev/[a-zA-Z0-9._/-]+$')
+      - crash_dumps_dataset is match('^[a-zA-Z0-9._:-]+(/[a-zA-Z0-9._:-]+)+$')
+
+# The kernel writes to swap during a panic. At boot savecore copies it to ZFS.
+- name: Inspect the crash dump dataset
+  ansible.builtin.command: /sbin/zfs list -H -o mountpoint,mounted,canmount {{ crash_dumps_dataset }}
+  register: crash_dumps_probe
+  changed_when: false
+  check_mode: false
+  failed_when: crash_dumps_probe.rc != 0 and 'dataset does not exist' not in crash_dumps_probe.stderr
+
+- name: Require an existing crash dataset to be mounted at the expected path
+  ansible.builtin.assert:
+    that: crash_dumps_probe.stdout.split() == ['/var/crash', 'yes', 'on']
+  when: crash_dumps_probe.rc == 0
+
+- name: Refuse to hide unarchived dumps under a new mount
+  ansible.builtin.command: /bin/ls -A /var/crash
+  register: crash_dumps_directory
+  changed_when: false
+  check_mode: false
+  failed_when: crash_dumps_directory.rc != 0 or crash_dumps_directory.stdout | length > 0
+  when: crash_dumps_probe.rc != 0
+
+- name: Keep saved kernel dumps on a dedicated ZFS filesystem
+  community.general.zfs:
+    name: '{{ crash_dumps_dataset }}'
+    state: present
+    extra_zfs_properties:
+      mountpoint: /var/crash
+      exec: 'off'
+      setuid: 'off'
+      devices: 'off'
+
+- name: Protect saved dumps on the mounted filesystem
+  when: crash_dumps_probe.rc == 0 or not ansible_check_mode
+  block:
+    - name: Verify the writable crash mount
+      ansible.builtin.command: /sbin/zfs list -H -o mounted,mountpoint,readonly {{ crash_dumps_dataset }}
+      register: crash_dumps_mount
+      check_mode: false
+      changed_when: false
+      failed_when: crash_dumps_mount.rc != 0 or crash_dumps_mount.stdout.split() != ['yes', '/var/crash', 'off']
+
+    - name: Restrict the crash directory to root
+      ansible.builtin.file:
+        path: /var/crash
+        state: directory
+        owner: root
+        group: wheel
+        mode: '0700'
+
+    - name: Preserve the savecore free space reserve in KiB
+      ansible.builtin.copy:
+        dest: /var/crash/minfree
+        content: "2048\n"
+        owner: root
+        group: wheel
+        mode: '0644'
+
+- name: Configure the panic dump device with Zstandard compression
+  community.general.sysrc:
+    name: '{{ item.name }}'
+    value: '{{ item.value }}'
+  loop:
+    - name: dumpdev
+      value: '{{ crash_dumps_device }}'
+    - name: dumpon_flags
+      value: '-Z'
+  register: crash_dumps_settings
+
+# dumpon can exit successfully after falling back to uncompressed dumps.
+- name: Apply changed kernel dump settings
+  ansible.builtin.command: /etc/rc.d/dumpon restart
+  register: crash_dumps_dumpon
+  changed_when: true
+  failed_when: crash_dumps_dumpon.rc != 0 or 'Compression disabled' in crash_dumps_dumpon.stderr
+  when: crash_dumps_settings.changed and not ansible_check_mode
+
+- name: Verify the active dump device
+  ansible.builtin.command: /sbin/dumpon -l
+  register: crash_dumps_active
+  check_mode: false
+  changed_when: false
+  failed_when: crash_dumps_active.rc != 0 or crash_dumps_active.stdout != (crash_dumps_device | basename)
+...
