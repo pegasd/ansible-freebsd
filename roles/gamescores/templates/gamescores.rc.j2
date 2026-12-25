@@ -1,0 +1,14 @@
+#!/bin/sh
+# PROVIDE: gamescores
+# REQUIRE: NETWORKING LOGIN
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+name=gamescores
+rcvar=gamescores_enable
+load_rc_config "$name"
+: ${gamescores_enable:=NO}
+pidfile=/var/run/gamescores.pid
+command=/usr/sbin/daemon
+command_args="-r -P $pidfile -u gamescores -S -T gamescores /usr/local/bin/python3 -I {{ gamescores_root }}/server.py {{ gamescores_root }}/data/scores.sqlite"
+run_rc_command "$1"

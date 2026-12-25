@@ -1,0 +1,71 @@
+---
+- name: Require a scoreboard source and dedicated installation directory
+  ansible.builtin.assert:
+    that:
+      - gamescores_source | length > 0
+      - gamescores_root is match('^(/[a-zA-Z0-9_-]+)+$')
+
+- name: Create the scoreboard group
+  ansible.builtin.group:
+    name: gamescores
+    system: true
+
+- name: Create the scoreboard account
+  ansible.builtin.user:
+    name: gamescores
+    group: gamescores
+    system: true
+    shell: /usr/sbin/nologin
+    home: /nonexistent
+    create_home: false
+  register: gamescores_account
+
+- name: Keep the application directory under root control
+  ansible.builtin.file:
+    path: '{{ gamescores_root }}'
+    state: directory
+    owner: root
+    group: wheel
+    mode: '0755'
+  register: gamescores_directory
+
+- name: Protect the scoreboard database
+  ansible.builtin.file:
+    path: '{{ gamescores_root }}/data'
+    state: directory
+    owner: gamescores
+    group: gamescores
+    mode: '0700'
+  when: not ansible_check_mode or not gamescores_account.changed
+
+- name: Install the scoreboard
+  ansible.builtin.copy:
+    src: '{{ gamescores_source }}'
+    dest: '{{ gamescores_root }}/server.py'
+    owner: root
+    group: wheel
+    mode: '0644'
+  register: gamescores_app
+  when: not ansible_check_mode or not gamescores_directory.changed
+
+- name: Install the scoreboard service
+  ansible.builtin.template:
+    src: gamescores.rc.j2
+    dest: /usr/local/etc/rc.d/gamescores
+    owner: root
+    group: wheel
+    mode: '0755'
+    validate: /bin/sh -n %s
+  register: gamescores_rc
+
+- name: Enable the scoreboard service
+  community.general.sysrc:
+    name: gamescores_enable
+    value: 'YES'
+
+- name: Run the scoreboard service
+  ansible.builtin.service:
+    name: gamescores
+    state: "{{ 'restarted' if gamescores_app.changed or gamescores_rc.changed else 'started' }}"
+  when: not ansible_check_mode or not gamescores_rc.changed
+...

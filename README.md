@@ -6,6 +6,7 @@ escalation where the managed files and services require it. Keep host-specific
 versions, paths, IDs and secrets in the consuming playbook.
 
 - [`crash_dumps`](roles/crash_dumps/) configures compressed panic dumps and ZFS storage for savecore.
+- [`gamescores`](roles/gamescores/) can manage a Python scoreboard service with a private SQLite directory.
 - [`monitoring`](roles/monitoring/) can publish optional package vulnerability metrics for Node Exporter.
 - `base` configures packages and Sendmail boot services. `users` manages users
   and their dotfiles.

@@ -42,6 +42,7 @@ jobs:
               - pegasd.freebsd.base
               - pegasd.freebsd.crash_dumps
               - pegasd.freebsd.furumusic
+              - pegasd.freebsd.gamescores
               - pegasd.freebsd.gitea
               - pegasd.freebsd.glances
               - pegasd.freebsd.grafana
