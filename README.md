@@ -14,6 +14,7 @@ versions, paths, IDs and secrets in the consuming playbook.
 - `web_proxy` installs nginx and Certbot and configures reverse proxy
   virtual hosts. `unbound` and `wireguard` configure DNS and WireGuard
   services.
+- [`sshd_key_only`](roles/sshd_key_only/) restricts SSH logins to non-root users with public keys.
 - `pf` installs a validated PF ruleset and enables the FreeBSD PF service.
 - `unbound_local` configures the FreeBSD base resolver, search domains
   and private DNSSEC exceptions.

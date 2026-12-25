@@ -57,6 +57,7 @@ jobs:
               - pegasd.freebsd.plex
               - pegasd.freebsd.prometheus
               - pegasd.freebsd.snoopy
+              - pegasd.freebsd.sshd_key_only
               - pegasd.freebsd.unbound
               - pegasd.freebsd.unbound_local
               - pegasd.freebsd.users
