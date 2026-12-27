@@ -28,12 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip3 install ansible ansible-lint
+      - run: ansible-galaxy collection install oxlorg.opnsense:26.7.11
       - run: ansible-lint *
       - name: Load every collection role from a consuming playbook
         run: |
-          export ANSIBLE_COLLECTIONS_PATH="$RUNNER_TEMP/collections"
-          mkdir -p "$ANSIBLE_COLLECTIONS_PATH/ansible_collections/pegasd"
-          ln -s "$GITHUB_WORKSPACE" "$ANSIBLE_COLLECTIONS_PATH/ansible_collections/pegasd/freebsd"
+          export ANSIBLE_COLLECTIONS_PATH="$RUNNER_TEMP/collections:$HOME/.ansible/collections"
+          mkdir -p "$RUNNER_TEMP/collections/ansible_collections/pegasd"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/collections/ansible_collections/pegasd/freebsd"
           cat > "$RUNNER_TEMP/collection-smoke.yml" <<'PLAYBOOK'
           ---
           - name: Load the FreeBSD roles
@@ -52,6 +53,7 @@ jobs:
               - pegasd.freebsd.monitoring
               - pegasd.freebsd.nfsd
               - pegasd.freebsd.node_exporter
+              - pegasd.freebsd.opnsense
               - pegasd.freebsd.openclaw
               - pegasd.freebsd.pf
               - pegasd.freebsd.plex

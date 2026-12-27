@@ -5,9 +5,14 @@ roles against the target FreeBSD host with facts gathered and privilege
 escalation where the managed files and services require it. Keep host-specific
 versions, paths, IDs and secrets in the consuming playbook.
 
+The [`opnsense`](roles/opnsense/) role is an exception: it runs on the
+controller and manages selected OPNsense resources through the firewall API.
+
 - [`crash_dumps`](roles/crash_dumps/) configures compressed panic dumps and ZFS storage for savecore.
 - [`gamescores`](roles/gamescores/) can manage a Python scoreboard service with a private SQLite directory.
 - [`monitoring`](roles/monitoring/) can publish optional package vulnerability metrics for Node Exporter.
+- [`opnsense`](roles/opnsense/) manages WireGuard service, server and peer
+  configuration through the OPNsense API.
 - `base` configures packages and Sendmail boot services. `users` manages users
   and their dotfiles.
 - [`web`](roles/web/README.md) serves a static site with nginx.

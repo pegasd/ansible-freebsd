@@ -1,0 +1,55 @@
+---
+- name: Validate OPNsense API target
+  ansible.builtin.assert:
+    that:
+      - opnsense_api_host is defined
+      - opnsense_api_host | length > 0
+      - opnsense_api_key is defined
+      - opnsense_api_key | length > 0
+      - opnsense_api_secret is defined
+      - opnsense_api_secret | length > 0
+    fail_msg: Set the OPNsense API host, key, and secret before running this role.
+  no_log: true
+
+- name: Manage OPNsense WireGuard service
+  oxlorg.opnsense.wireguard_general:
+    firewall: '{{ opnsense_api_host }}'
+    enabled: '{{ opnsense_wireguard_enabled }}'
+  when: opnsense_wireguard_enabled is not none
+
+- name: Manage OPNsense WireGuard servers
+  oxlorg.opnsense.wireguard_server:
+    firewall: '{{ opnsense_api_host }}'
+    name: '{{ item.name }}'
+    allowed_ips: '{{ item.allowed_ips }}'
+    peers: '{{ item.peers | default(omit) }}'
+    port: '{{ item.port | default(omit) }}'
+    public_key: '{{ item.public_key | default(omit) }}'
+    private_key: '{{ item.private_key | default(omit) }}'
+    mtu: '{{ item.mtu | default(omit) }}'
+    dns_servers: '{{ item.dns_servers | default(omit) }}'
+    enabled: '{{ item.enabled | default(true) }}'
+    reload: '{{ opnsense_wireguard_reload }}'
+  loop: '{{ opnsense_wireguard_servers }}'
+  loop_control:
+    label: '{{ item.name }}'
+  no_log: true
+
+- name: Manage OPNsense WireGuard peers
+  oxlorg.opnsense.wireguard_peer:
+    firewall: '{{ opnsense_api_host }}'
+    name: '{{ item.name }}'
+    endpoint: '{{ item.endpoint | default(omit) }}'
+    servers: '{{ item.servers | default(omit) }}'
+    allowed_ips: '{{ item.allowed_ips }}'
+    public_key: '{{ item.public_key }}'
+    psk: '{{ item.psk | default(omit) }}'
+    port: '{{ item.port | default(omit) }}'
+    keepalive: '{{ item.keepalive | default(omit) }}'
+    enabled: '{{ item.enabled | default(true) }}'
+    reload: '{{ opnsense_wireguard_reload }}'
+  loop: '{{ opnsense_wireguard_peers }}'
+  loop_control:
+    label: '{{ item.name }}'
+  no_log: true
+...

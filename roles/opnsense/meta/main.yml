@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: pegasd
+  description: Manage OPNsense configuration through its API
+  role_name: opnsense
+  license: BSD
+  min_ansible_version: '2.15'
+  platforms: []
+dependencies: []
+...
