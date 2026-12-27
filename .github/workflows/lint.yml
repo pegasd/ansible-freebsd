@@ -28,7 +28,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip3 install ansible ansible-lint
-      - run: ansible-galaxy collection install oxlorg.opnsense:26.7.11
+      - name: Install oxlorg.opnsense 26.7.11 from its release commit
+        run: >-
+          ansible-galaxy collection install --offline
+          git+https://github.com/O-X-L/ansible-opnsense.git,ad40a11e36f332e1b502b0f914e7e84803478270
       - run: ansible-lint *
       - name: Load every collection role from a consuming playbook
         run: |
