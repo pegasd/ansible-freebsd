@@ -1,0 +1,6 @@
+---
+opnsense_wireguard_enabled: true
+opnsense_wireguard_reload: true
+opnsense_wireguard_servers: []
+opnsense_wireguard_peers: []
+...

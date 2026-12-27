@@ -18,5 +18,8 @@ tags:
   - networking
   - storage
 
+dependencies:
+  oxlorg.opnsense: '26.7.11'
+
 repository: https://github.com/pegasd/ansible-freebsd
 ...
