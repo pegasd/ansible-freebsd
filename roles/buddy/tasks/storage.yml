@@ -1,0 +1,38 @@
+---
+- name: Inspect the Buddy dataset
+  ansible.builtin.command: /sbin/zfs list -H -o mounted,mountpoint,readonly {{ buddy_dataset }}
+  register: buddy_probe
+  changed_when: false
+  check_mode: false
+  failed_when: buddy_probe.rc != 0 and 'dataset does not exist' not in buddy_probe.stderr
+
+- name: Check the proposed mount point
+  ansible.builtin.stat:
+    path: '{{ buddy_archive }}'
+  register: buddy_destination
+  when: buddy_probe.rc != 0
+
+- name: Refuse to hide existing data or move an existing dataset
+  ansible.builtin.assert:
+    that:
+      - (buddy_probe.rc != 0 and not buddy_destination.stat.exists) or
+        (buddy_probe.rc == 0 and buddy_probe.stdout.split() == ['yes', buddy_archive, 'off'])
+
+- name: Create a dedicated archive dataset
+  community.general.zfs:
+    name: '{{ buddy_dataset }}'
+    state: present
+    extra_zfs_properties:
+      mountpoint: '{{ buddy_archive }}'
+      exec: 'off'
+      devices: 'off'
+      setuid: 'off'
+
+- name: Verify the writable archive mount
+  ansible.builtin.command: /sbin/zfs list -H -o mounted,mountpoint,readonly {{ buddy_dataset }}
+  register: buddy_mount
+  check_mode: false
+  changed_when: false
+  failed_when: buddy_mount.rc != 0 or buddy_mount.stdout.split() != ['yes', buddy_archive, 'off']
+  when: buddy_probe.rc == 0 or not ansible_check_mode
+...

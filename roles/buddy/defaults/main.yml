@@ -1,0 +1,11 @@
+---
+buddy_archive: /var/db/buddy
+buddy_dataset: ''
+buddy_bind: 127.0.0.1
+buddy_port: 8090
+buddy_plugins: []
+buddy_repository_url: ''
+buddy_repository_src: ''
+buddy_public_key_src: ''
+buddy_public_key_sha256: ''
+...
